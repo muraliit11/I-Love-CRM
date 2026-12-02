@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instrument Health Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical lab monitor; the alarm is the only loud thing
+   IDEA: a cold-chain data logger panel on a lab wall, feeding the service CRM
+   PICTURE: large live temperature trace with the safe band and the breach in red
+   COLOUR and TYPE: ice-blue header field, white ground, alarm red, amber warning; IBM Plex
+   LAYOUT: finding + figures in the blue band, trace + tickets, instrument tiles, 24h table, flow */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1416);--ink:light-dark(#0e1a1d,#e4eef0);--mut:light-dark(#566a70,#93a8ad);
+--line:light-dark(#dde6e8,#22333a);--card:light-dark(#f5f9fa,#122024);
+--ice:light-dark(#0a5fb4,#0b4f94);--iceSoft:light-dark(#e3f0fb,#0f2a3f);
+--red:light-dark(#c8261b,#ff6b5e);--redSoft:light-dark(#fdecea,#3a1714);
+--amb:light-dark(#a86400,#f2b14c);--ambSoft:light-dark(#fff4e0,#33260f);
+--ok:light-dark(#0d7a6c,#4cc7b5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:600}
+h2{font-size:24px;line-height:1.15;font-weight:600;margin-bottom:14px}
+header.band{background:var(--ice);color:#fff;padding-bottom:clamp(24px,3vw,40px)}
+.brand{font-size:15px;opacity:.85;margin-bottom:10px}
+.lede{max-width:62ch;margin:12px 0 0;opacity:.92}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.25);margin-top:26px;border-radius:10px;overflow:hidden}
+.figs div{background:var(--ice);padding:14px 16px}
+.figs b{display:block;font:600 clamp(26px,3.4vw,38px)/1.1 "IBM Plex Sans Condensed",sans-serif}
+.figs span{font-size:14px;opacity:.85}
+.demo{font-size:13px;opacity:.8;margin-top:14px}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button,select{font:inherit;font-size:15px;min-height:44px;border-radius:8px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.tab{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:6px 14px}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.now{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:6px 0 4px}
+.now b{font:600 clamp(34px,5vw,52px)/1 "IBM Plex Sans Condensed",sans-serif;white-space:nowrap}
+.mut{color:var(--mut);font-size:14px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.warn{color:var(--amb);background:var(--ambSoft)}
+.alarm{color:var(--red);background:var(--redSoft)}
+.tk{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;background:var(--card)}
+.tk.open{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.tk h3{font-size:17px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tk p{margin:6px 0;font-size:15px}
+.wa{font-size:14px;color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.row select{flex:1 1 160px;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:0 10px}
+.btn{background:var(--ice);color:#fff;border:0;padding:0 16px}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);padding:0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card);display:flex;flex-direction:column;gap:6px}
+.card.alarm{background:var(--redSoft);border-color:var(--red)}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.card h3{font-size:18px}
+.card .v{font:600 32px/1.1 "IBM Plex Sans Condensed",sans-serif;white-space:nowrap}
+.card svg{width:100%;height:44px;display:block}
+.card .row{margin-top:auto;padding-top:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;counter-reset:s}
+.step{border-top:4px solid var(--ice);padding-top:12px}
+.step h3{font-size:18px;margin-bottom:4px}
+.step p{margin:0;color:var(--mut);font-size:15px}
+.alt{background:var(--iceSoft)}
+details{margin-top:22px;font-size:15px;color:var(--mut)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:minmax(0,1fr)}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brand"><a href="index.html" style="color:#fff">← Back to I Love CRM</a> · Instrument Health · instrucare.in</div>
+  <h1 id="finding">Watching 6 instruments at Demo Research Lab, Chennai</h1>
+  <p class="lede">Sensors on each freezer, incubator and chamber send readings to the CRM. When a reading leaves its safe range, the lab gets a WhatsApp alert and a service ticket opens automatically.</p>
+  <div class="figs">
+    <div><b id="fOn">6</b><span>instruments online</span></div>
+    <div><b id="fAl">0</b><span>in alarm now</span></div>
+    <div><b id="fWa">0</b><span>near a limit</span></div>
+    <div><b id="fTk">0</b><span>open service tickets</span></div>
+  </div>
+  <div class="demo">Demo with simulated sensor data. Lab, rooms and engineer names are samples.</div>
+</div></header>
+
+<section class="band"><div class="wrap main">
+  <div>
+    <div class="tabs" id="tabs" role="group" aria-label="Choose instrument"></div>
+    <div class="now"><b id="nowV">–</b><span id="nowS" class="pill ok">OK</span><span class="mut" id="nowR"></span></div>
+    <div class="mut" id="nowX"></div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Temperature over the last 24 hours"></svg></div>
+    <div class="mut">Last 24 hours, one reading every 5 minutes. Shaded band = safe range. Live demo adds a new reading every 3 seconds.</div>
+  </div>
+  <aside>
+    <h2>Alerts and service tickets</h2>
+    <div id="tickets"></div>
+  </aside>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>All instruments</h2>
+  <p class="mut" style="margin-top:-6px">Press “Test fault” on any instrument to see an alert and ticket appear.</p>
+  <div class="grid" id="cards"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Last 24 hours report</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Instrument</th><th>Safe range</th><th class="n">Min</th><th class="n">Max</th><th class="n">Average</th><th class="n">Time out of range</th></tr></thead>
+    <tbody id="rep"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="flow">
+    <div class="step"><h3>1. Sensor</h3><p>A small ESP32 board with a temperature or humidity probe sits on the instrument. No connection to the instrument's own software.</p></div>
+    <div class="step"><h3>2. Cloud</h3><p>Every 5 minutes it sends a reading over the lab Wi-Fi to a cloud database such as Firebase.</p></div>
+    <div class="step"><h3>3. I Love CRM</h3><p>This page reads the database, checks each reading against the safe range, and opens a ticket on a breach.</p></div>
+    <div class="step"><h3>4. Alert</h3><p>The lab in-charge gets a WhatsApp message, and the service engineer is assigned from the ticket.</p></div>
+  </div>
+  <details><summary>About this demo</summary><p>All readings here are generated in the browser to show how the feature would work. Nothing is sent anywhere, and the WhatsApp alerts are simulated. Refreshing the page starts the demo again.</p></details>
+</div></section>
+
+<script>
+{
+const N=288, STEP=5;
+const ENG=['Not assigned','Karthik (field engineer)','Suresh (senior engineer)','Priya (service desk)'];
+const inst=[
+ {id:'ult',name:'-80°C ULT Freezer',loc:'Biotech lab, Room 12',sp:-80,lo:-86,hi:-70,nz:.5},
+ {id:'cold',name:'Cold Room',loc:'Store, ground floor',sp:4,lo:2,hi:8,nz:.2},
+ {id:'bod',name:'BOD Incubator',loc:'Microbiology lab',sp:20,lo:18,hi:22,nz:.12},
+ {id:'co2',name:'CO₂ Incubator',loc:'Cell culture lab',sp:37,lo:36,hi:38,nz:.06,x:{l:'CO₂',sp:5,u:'%',nz:.08}},
+ {id:'stab',name:'Stability Chamber',loc:'QC lab · 25°C / 60% RH',sp:25,lo:23,hi:27,nz:.15,x:{l:'RH',sp:60,u:'%',nz:.8}},
+ {id:'fridge',name:'Reagent Refrigerator',loc:'Chemistry lab',sp:5,lo:2,hi:8,nz:.25}
+];
+const rnd=()=>Math.random()-.5;
+inst.forEach(o=>{
+  o.d=[];let v=o.sp;
+  for(let i=0;i<N;i++){v+=(o.sp-v)*.2+rnd()*o.nz*1.6+Math.sin(i/18)*o.nz*.15;o.d.push(v)}
+  o.fault=false;if(o.x)o.xv=o.x.sp;
+});
+// freezer warming for the last 75 minutes
+const U=inst[0];for(let k=15;k>0;k--){U.d[N-k]=-80+(16-k)*1.15+rnd()*.3}U.fault=true;U.faultMin=75;
+// cold room door left open about 6 hours ago, now recovering
+const C=inst[1];[5.2,7.1,8.6,9.4,9.1,8.2,6.9,5.6,4.8].forEach((t,j)=>C.d[N-74+j]=t);
+const fmt=(v,d=1)=>v.toFixed(d);
+const $=id=>document.getElementById(id);
+const fAl=$('fAl'),fWa=$('fWa'),fTk=$('fTk'),finding=$('finding'),tabs=$('tabs'),nowV=$('nowV'),nowS=$('nowS'),nowR=$('nowR'),nowX=$('nowX'),cards=$('cards'),rep=$('rep');
+let tSig='';
+const st=(o,v)=>{if(v>o.hi||v<o.lo)return'alarm';const m=(o.hi-o.lo)*.15;return(v>o.hi-m||v<o.lo+m)?'warn':'ok'};
+const LBL={ok:'OK',warn:'Near limit',alarm:'Alarm'};
+const COL={ok:'var(--ok)',warn:'var(--amb)',alarm:'var(--red)'};
+const clock=m=>new Date(Date.now()-m*60e3).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+let sel='ult',tid=11;
+const tickets=[
+ {id:'TKT-IOT-0011',inst:'cold',open:false,at:clock(370),msg:'Cold Room reached 9.4°C, above the 8°C limit for about 25 minutes.',eng:'Not assigned',note:'Door left open. Closed by lab staff, temperature recovered.'}
+];
+function openTicket(o,v,mins){
+  tid++;tickets.unshift({id:'TKT-IOT-'+String(tid).padStart(4,'0'),inst:o.id,open:true,at:clock(mins||0),
+   msg:`${o.name} at ${fmt(v)}°C, outside the safe range ${o.lo} to ${o.hi}°C.`,eng:'Not assigned'});
+}
+openTicket(U,U.d[N-1],60);
+
+function tick(){
+  inst.forEach(o=>{
+    const last=o.d[o.d.length-1];let v;
+    if(o.fault)v=Math.min(last+(o.hi-o.lo)*.05+Math.random()*o.nz*.6,o.hi+(o.hi-o.lo)*.9);
+    else v=last+(o.sp-last)*(o.id==='cold'?.05:.15)+rnd()*o.nz*1.4;
+    o.d.push(v);o.d.shift();
+    if(o.x)o.xv+=(o.x.sp-o.xv)*.2+rnd()*o.x.nz;
+    if(st(o,v)==='alarm'&&!tickets.some(t=>t.open&&t.inst===o.id))openTicket(o,v);
+  });
+  render();
+}
+
+function spark(o){
+  const a=o.d.slice(-72),mn=Math.min(o.lo,...a),mx=Math.max(o.hi,...a),W=240,H=44;
+  const y=v=>H-3-(v-mn)/(mx-mn||1)*(H-6);
+  const p=a.map((v,i)=>(i?'L':'M')+(i/(a.length-1)*W).toFixed(1)+' '+y(v).toFixed(1)).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="${y(o.hi)}" width="${W}" height="${y(o.lo)-y(o.hi)}" fill="currentColor" opacity=".07"/><path d="${p}" fill="none" stroke="${COL[st(o,a[a.length-1])]}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+const svg=document.getElementById('chart'),fig=document.getElementById('fig');
+function draw(){
+  const o=inst.find(i=>i.id===sel),W=fig.clientWidth,H=fig.clientHeight,narrow=W<520;
+  const L=narrow?40:52,R=narrow?10:70,T=14,B=30,a=o.d;
+  let mn=Math.min(o.lo,...a),mx=Math.max(o.hi,...a);const pad=(mx-mn)*.12||1;mn-=pad;mx+=pad;
+  const x=i=>L+i/(N-1)*(W-L-R),y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+  let s=`<rect x="${L}" y="${y(o.hi)}" width="${W-L-R}" height="${y(o.lo)-y(o.hi)}" fill="var(--ok)" opacity=".09"/>`;
+  const tk=4;for(let k=0;k<=tk;k++){const v=mn+(mx-mn)*k/tk;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v.toFixed(0)}</text>`}
+  [[o.hi,'High '+o.hi+'°'],[o.lo,'Low '+o.lo+'°']].forEach(([v,t])=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--red)" stroke-dasharray="5 4" opacity=".75"/>`;if(!narrow)s+=`<text x="${W-R+6}" y="${y(v)+4}" font-size="12" fill="var(--red)">${t}</text>`});
+  const hrs=narrow?[24,12,0]:[24,18,12,6,0];hrs.forEach(h=>{const i=N-1-h*60/STEP;s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${h?h+' h ago':'Now'}</text>`});
+  let p='',q='',out=false;
+  a.forEach((v,i)=>{const P=x(i).toFixed(1)+' '+y(v).toFixed(1);p+=(i?'L':'M')+P;const bad=v>o.hi||v<o.lo;
+   if(bad){if(out)q+='L'+P;else q+=(i?'M'+x(i-1).toFixed(1)+' '+y(a[i-1]).toFixed(1)+'L':'M')+P}out=bad});
+  s+=`<path d="${p}" fill="none" stroke="var(--ice)" stroke-width="2"/><path d="${q}" fill="none" stroke="var(--red)" stroke-width="3"/>`;
+  const lv=a[N-1];s+=`<circle cx="${x(N-1)}" cy="${y(lv)}" r="5" fill="${COL[st(o,lv)]}" stroke="var(--bg)" stroke-width="2"/>`;
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+
+function render(){
+  const states=inst.map(o=>st(o,o.d[N-1]));
+  const al=states.filter(s=>s==='alarm').length,wa=states.filter(s=>s==='warn').length,ot=tickets.filter(t=>t.open).length;
+  fAl.textContent=al;fWa.textContent=wa;fTk.textContent=ot;
+  const worst=inst.find((o,i)=>states[i]==='alarm');
+  finding.textContent=worst?`${worst.name} needs attention: ${fmt(worst.d[N-1])}°C, limit ${worst.hi}°C`:'All 6 instruments are inside their safe range';
+  tabs.innerHTML=inst.map((o,i)=>`<button class="tab" data-id="${o.id}" aria-pressed="${o.id===sel}"><i style="background:${COL[states[i]]}"></i>${o.name}</button>`).join('');
+  const o=inst.find(i=>i.id===sel),v=o.d[N-1],s=st(o,v);
+  nowV.textContent=fmt(v)+'°C';nowS.className='pill '+s;nowS.textContent=LBL[s];
+  nowR.textContent=`Safe range ${o.lo} to ${o.hi}°C · set point ${o.sp}°C`;
+  nowX.textContent=o.loc+(o.x?` · ${o.x.l} ${o.xv.toFixed(1)}${o.x.u}`:'');
+  draw();
+  cards.innerHTML=inst.map((o,i)=>{const v=o.d[N-1];return `<div class="card ${states[i]==='alarm'?'alarm':''}">
+   <div class="top"><h3>${o.name}</h3><span class="pill ${states[i]}">${LBL[states[i]]}</span></div>
+   <div class="mut">${o.loc}</div>
+   <div class="v">${fmt(v)}°C${o.x?` <span class="mut" style="font-size:16px">${o.x.l} ${o.xv.toFixed(1)}${o.x.u}</span>`:''}</div>
+   ${spark(o)}<div class="mut">Safe ${o.lo} to ${o.hi}°C · last 6 hours</div>
+   <div class="row"><button class="ghost" data-view="${o.id}">View trend</button>${o.fault?'':`<button class="ghost" data-fault="${o.id}">Test fault</button>`}</div></div>`}).join('');
+  tickets_();
+  rep.innerHTML=inst.map(o=>{const a=o.d,mn=Math.min(...a),mx=Math.max(...a),av=a.reduce((p,c)=>p+c,0)/a.length,oo=a.filter(v=>v>o.hi||v<o.lo).length*STEP;
+   return `<tr><td>${o.name}</td><td>${o.lo} to ${o.hi}°C</td><td class="n">${fmt(mn)}°C</td><td class="n">${fmt(mx)}°C</td><td class="n">${fmt(av)}°C</td><td class="n" style="color:${oo?'var(--red)':'inherit'}">${oo?Math.floor(oo/60)+' h '+oo%60+' min':'None'}</td></tr>`}).join('');
+}
+function tickets_(){
+  const el=document.getElementById('tickets');
+  const sig=JSON.stringify(tickets);if(sig===tSig)return;tSig=sig;
+  if(!tickets.length){el.innerHTML='<p class="mut">No alerts. All instruments are within range.</p>';return}
+  el.innerHTML=tickets.map((t,i)=>{const o=inst.find(x=>x.id===t.inst);return `<div class="tk ${t.open?'open':''}">
+   <h3><span>${t.id}</span><span class="pill ${t.open?'alarm':'ok'}">${t.open?'Open':'Resolved'}</span></h3>
+   <p>${t.msg}</p><p class="mut">Opened ${t.at} · ${o.loc}</p>
+   <p class="wa">WhatsApp alert sent to lab in-charge (simulated)</p>
+   ${t.open?`<div class="row"><select data-eng="${i}" aria-label="Assign engineer">${ENG.map(e=>`<option${e===t.eng?' selected':''}>${e}</option>`).join('')}</select><button class="btn" data-res="${i}">Mark resolved</button></div>`
+   :`<p class="mut">${t.note||'Resolved by '+t.eng+' at '+t.closed+'.'}</p>`}</div>`}).join('');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.id||b.dataset.view){sel=b.dataset.id||b.dataset.view;render();if(b.dataset.view)fig.scrollIntoView({behavior:'smooth',block:'center'})}
+  if(b.dataset.fault){const o=inst.find(i=>i.id===b.dataset.fault);o.fault=true;sel=o.id;render()}
+  if(b.dataset.res){const t=tickets[+b.dataset.res];t.open=false;t.closed=clock(0);if(t.eng==='Not assigned')t.eng='lab staff';inst.find(i=>i.id===t.inst).fault=false;render()}
+});
+document.addEventListener('change',e=>{const s=e.target.closest('select[data-eng]');if(s){tickets[+s.dataset.eng].eng=s.value;tSig=JSON.stringify(tickets)}});
+render();
+setInterval(tick,3000);
+}
+</script>
+</body>
+</html>

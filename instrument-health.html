@@ -21,6 +21,7 @@
 --red:light-dark(#E11D48,#FB7185);--redSoft:light-dark(#FFF1F2,#3B1424);
 --amb:light-dark(#D97706,#FBBF24);--ambSoft:light-dark(#FFF7E6,#3A2A0D);
 --ok:light-dark(#059669,#34D399);--okSoft:light-dark(#ECFDF5,#0F2E25);
+--c-temp:light-dark(#1F4E79,#7FB3E6);--c-rh:light-dark(#E46C0A,#FF9F4A);--c-co2:light-dark(#0F766E,#2DD4BF);--c-room:light-dark(#7C8796,#A3AEC2);--c-shelf:light-dark(#C2410C,#FB923C);--c-prod:light-dark(#1E1B4B,#E7E8F8);--c-cond:light-dark(#15803D,#4ADE80);--c-pres:light-dark(#2563EB,#60A5FA);
 --shadow:light-dark(0 1px 2px rgba(30,27,75,.06),0 1px 2px rgba(0,0,0,.4)) , light-dark(0 8px 24px rgba(30,27,75,.07),0 8px 24px rgba(0,0,0,.25))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -100,6 +101,20 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .step p{margin:0;color:var(--mut);font-size:14.5px}
 details{margin-top:18px;font-size:14.5px;color:var(--mut)}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel2);display:flex;flex-direction:column;gap:4px}
+.tile.alarm{border-color:var(--red);background:var(--redSoft)}
+.tile .lab{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;line-height:1.3}
+.tile .gauge svg{max-width:170px}
+.trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:6px}
+.sw{display:inline-block;width:16px;height:4px;border-radius:2px;flex:none}.sw.dash{height:0;border-top:2px dashed;background:none}
+.big{font-size:24px;font-weight:800;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ind)}
+.chartbox{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--panel2)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;margin-top:10px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip{white-space:normal!important;min-width:150px;line-height:1.45}
 @media(max-width:1200px){.layout{grid-template-columns:280px minmax(0,1fr)}.tickets{grid-column:1/-1}}
 @media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}.list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.item{width:250px;flex:none;scroll-snap-align:start}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.sbody{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}
@@ -110,7 +125,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <header class="band"><div class="wrap">
   <div class="crumb"><a href="index.html">← Back to I Love CRM</a><span>Instrument Health</span><span class="live"><i></i>Live · new reading every 3 s</span></div>
   <h1 id="finding">Watching 6 instruments at Demo Research Lab, Chennai</h1>
-  <p class="lede">Sensors on each freezer, freeze dryer, chamber and incubator send readings to the CRM. When any sensor leaves its safe range, the lab gets a WhatsApp alert and a service ticket opens automatically.</p>
+  <p class="lede">Every instrument has at least two sensors, shown on the charts lab users already know: a temperature and humidity recorder trace, and the freeze-drying cycle chart. When any sensor leaves its safe range, the lab gets a WhatsApp alert and a service ticket opens automatically.</p>
   <div class="figs">
     <div><b id="fOn">6</b><span>instruments online · <span id="fSn">0</span> sensors</span></div>
     <div id="fAlBox"><b id="fAl">0</b><span>sensors in alarm</span></div>
@@ -142,7 +157,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
 <script>
 {
-const N=288,STEP=5;
+const N=288,STEP=5,LYO={frz:4,pri:26,end:34},M=34*12;
 const $=id=>document.getElementById(id);
 const ENG=['Not assigned','Karthik (field engineer)','Suresh (senior engineer)','Priya (service desk)'];
 const SNOW='<path d="M12 12.5v6M9.4 14l5.2 3M9.4 17l5.2-3"/>';
@@ -158,97 +173,144 @@ const ICONS={
  crm:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>',
  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>'};
 const ico=(k,c,bg)=>`<span class="ic" style="color:${c};background:${bg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg></span>`;
-const S=(key,label,unit,sp,lo,hi,nz,dec)=>({key,label,unit,sp,lo,hi,nz,dec,fault:false,d:[]});
+const S=(key,label,short,unit,sp,lo,hi,nz,dec,col)=>({key,label,short,unit,sp,lo,hi,nz,dec,col,fault:false,d:[]});
+const ROOM=()=>S('r','Room temperature (ambient)','Room','°C',25,18,30,.25,1,'var(--c-room)');
 const inst=[
- {id:'ult',name:'-80°C ULT Freezer',loc:'Biotech lab, Room 12',icon:'freezer',hue:'#0EA5E9',sensors:[S('t','Cabinet temperature','°C',-80,-86,-70,.5,1)]},
- {id:'fd',name:'Freeze Dryer (Lyophilizer)',loc:'Formulation lab',icon:'dryer',hue:'#8B5CF6',sensors:[S('t','Condenser temperature','°C',-55,-65,-45,.5,1),S('v','Chamber vacuum','mbar',.1,null,.3,.008,3)]},
- {id:'stab',name:'Stability Chamber',loc:'QC lab · 25°C / 60% RH',icon:'chamber',hue:'#F59E0B',sensors:[S('t','Temperature','°C',25,23,27,.15,1),S('h','Relative humidity','% RH',60,55,65,.6,1)]},
- {id:'co2',name:'CO₂ Incubator',loc:'Cell culture lab',icon:'incubator',hue:'#EC4899',sensors:[S('t','Temperature','°C',37,36,38,.06,1),S('c','CO₂ level','%',5,4.5,5.5,.05,2)]},
- {id:'bod',name:'BOD Incubator',loc:'Microbiology lab',icon:'bod',hue:'#10B981',sensors:[S('t','Temperature','°C',20,18,22,.12,1)]},
- {id:'cold',name:'Cold Room',loc:'Store, ground floor',icon:'cold',hue:'#3B82F6',sensors:[S('t','Room temperature','°C',4,2,8,.2,1)]}];
+ {id:'ult',name:'-80°C ULT Freezer',loc:'Biotech lab, Room 12',icon:'freezer',hue:'#0EA5E9',sensors:[S('t','Product temperature','Product','°C',-80,-86,-70,.5,1,'var(--c-temp)'),ROOM()]},
+ {id:'fd',name:'Freeze Dryer (Lyophilizer)',loc:'Formulation lab · Batch LYO-118',icon:'dryer',hue:'#8B5CF6',lyo:true,sensors:[
+   S('sh','Shelf temperature','Shelf','°C',null,null,null,.3,1,'var(--c-shelf)'),S('pr','Product temperature','Product','°C',null,null,null,.3,1,'var(--c-prod)'),
+   S('cd','Condenser temperature','Condenser','°C',-70,null,-50,.4,1,'var(--c-cond)'),S('p','Chamber pressure (vacuum)','Pressure','mbar',.1,null,.3,.004,3,'var(--c-pres)')]},
+ {id:'stab',name:'Stability Chamber',loc:'QC lab · ICH 25°C / 60% RH',icon:'chamber',hue:'#F59E0B',sensors:[S('t','Temperature','Temp','°C',25,23,27,.15,1,'var(--c-temp)'),S('h','Relative humidity','RH','% RH',60,55,65,.6,1,'var(--c-rh)')]},
+ {id:'co2',name:'CO₂ Incubator',loc:'Cell culture lab',icon:'incubator',hue:'#EC4899',sensors:[S('t','Chamber temperature','Temp','°C',37,36,38,.06,1,'var(--c-temp)'),S('c','CO₂ level','CO₂','%',5,4.5,5.5,.05,2,'var(--c-co2)')]},
+ {id:'bod',name:'BOD Incubator',loc:'Microbiology lab',icon:'bod',hue:'#10B981',sensors:[S('t','Incubator temperature','Incubator','°C',20,18,22,.12,1,'var(--c-temp)'),ROOM()]},
+ {id:'cold',name:'Cold Room',loc:'Store, ground floor',icon:'cold',hue:'#3B82F6',sensors:[S('pt','Product temperature','Product','°C',5,2,8,.12,1,'var(--c-prod)'),S('t','Room air temperature','Air','°C',4,2,8,.2,1,'var(--c-temp)')]}];
 const all=[];inst.forEach(o=>o.sensors.forEach(s=>{s.o=o;all.push(s)}));
-const rnd=()=>Math.random()-.5,floor0=s=>s.lo===null?Math.max(.01,0):-1e9;
-all.forEach(s=>{let v=s.sp;for(let i=0;i<N;i++){v+=(s.sp-v)*.2+rnd()*s.nz*1.6;v=Math.max(v,floor0(s));s.d.push(v)}});
+const rnd=()=>Math.random()-.5;
+all.filter(s=>!s.o.lyo).forEach(s=>{let v=s.sp;for(let i=0;i<N;i++){v+=(s.sp-v)*.2+rnd()*s.nz*1.6+(s.key==='r'?Math.sin(i/48-1)*.15:0);s.d.push(v)}});
 const U=inst[0].sensors[0];for(let k=15;k>0;k--)U.d[N-k]=-80+(16-k)*1.15+rnd()*.3;U.fault=true;
-const C=inst[5].sensors[0];[5.2,7.1,8.6,9.4,9.1,8.2,6.9,5.6,4.8].forEach((t,j)=>C.d[N-74+j]=t);
-const V=inst[1].sensors[1];[.16,.24,.33,.41,.45,.38,.27,.18,.13].forEach((t,j)=>V.d[N-130+j]=t);
+const CA=inst[5].sensors[1],CP=inst[5].sensors[0];
+[5.2,7.1,8.6,9.4,9.1,8.2,6.9,5.6,4.8].forEach((t,j)=>CA.d[N-74+j]=t);[5.2,5.6,6.1,6.6,6.9,6.8,6.4,5.9,5.5].forEach((t,j)=>CP.d[N-74+j]=t);
+/* freeze-drying cycle: ideal run, 5-minute points */
+const shelfSP=h=>h<1.5?20-60*h/1.5:h<4.5?-40:h<5.5?-40+25*(h-4.5):h<LYO.pri?-15:h<LYO.pri+2?-15+20*(h-LYO.pri):25;
+const full={sh:[],pr:[],cd:[],p:[]};
+{let pr=20,cd=20;for(let i=0;i<M;i++){const h=i/12;full.sh.push(shelfSP(h)+rnd()*.5);
+ const tg=h<4.5?((h>.55&&h<1.4)?-1.5:shelfSP(h)+1.5):h<21?-34+(h-4.5)*.25:shelfSP(h)-.7;
+ pr+=(tg-pr)*(h<4.5?.12:.07)+rnd()*.3;full.pr.push(pr);
+ cd+=((h<3?20:-72)-cd)*.15+rnd()*.5;full.cd.push(cd);
+ full.p.push(h<4.3?1013*(1+rnd()*.002):h<4.7?1013*Math.pow(.1/1013,(h-4.3)/.4):(h<LYO.pri?.1:.05)*(1+rnd()*.08))}}
+let pos=18*12,endWait=0,dev=0,mult=1;
+const FD=inst[1],[SH,PR,CD,PS]=FD.sensors;
+FD.sensors.forEach(s=>s.d=full[s.key].slice(0,pos+1));
 const span=s=>s.hi-(s.lo??0);
-const st=(s,v)=>{if(v>s.hi||(s.lo!==null&&v<s.lo))return'alarm';const m=span(s)*.15;return(v>s.hi-m||(s.lo!==null&&v<s.lo+m))?'warn':'ok'};
+const st=(s,v,i)=>{if(s.hi===null)return'ok';if(s.o.lyo&&i/12<4.8)return'ok';if(v>s.hi||(s.lo!==null&&v<s.lo))return'alarm';const m=span(s)*.15;return(v>s.hi-m||(s.lo!==null&&v<s.lo+m))?'warn':'ok'};
+const last=s=>s.d[s.d.length-1],cur=s=>st(s,last(s),s.d.length-1);
 const worst=a=>a.includes('alarm')?'alarm':a.includes('warn')?'warn':'ok';
 const LBL={ok:'OK',warn:'Near limit',alarm:'Alarm'},COL={ok:'var(--ok)',warn:'var(--amb)',alarm:'var(--red)'};
-const fv=(s,v)=>v.toFixed(s.dec)+(s.unit==='°C'?'°C':' '+s.unit);
-const rng=s=>s.lo===null?`below ${fv(s,s.hi)}`:`${s.lo} to ${fv(s,s.hi)}`;
+const fv=(s,v)=>s.unit==='mbar'?(v>=10?v.toFixed(0):v.toFixed(3))+' mbar':v.toFixed(s.dec)+(s.unit==='°C'?'°C':' '+s.unit);
+const rng=s=>s.hi===null?'recipe controlled':s.lo===null?`below ${fv(s,s.hi)}`:`${s.lo} to ${fv(s,s.hi)}`;
 const clock=m=>new Date(Date.now()-m*60e3).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-const last=s=>s.d[N-1];
-let sel='ult',tid=12,tSig='',hover={};
+const phase=h=>h<LYO.frz?'Freezing':h<LYO.pri?'Primary drying':h<LYO.end-.1?'Secondary drying':'Cycle complete';
+const mon=o=>o.sensors.filter(s=>s.hi!==null);
+let sel='ult',tid=12,tSig='',hv=null;
 const tickets=[
- {id:'TKT-IOT-0011',inst:'cold',sk:'t',open:false,at:clock(370),msg:'Cold Room reached 9.4°C, above the 8°C limit for about 25 minutes.',note:'Door left open. Closed by lab staff, temperature recovered.'},
- {id:'TKT-IOT-0010',inst:'fd',sk:'v',open:false,at:clock(650),msg:'Freeze Dryer chamber vacuum rose to 0.450 mbar, above the 0.300 mbar limit.',note:'Door gasket cleaned by Karthik (field engineer). Vacuum back to normal.'}];
+ {id:'TKT-IOT-0011',inst:'cold',sk:'t',open:false,at:clock(370),msg:'Cold Room air reached 9.4°C, above the 8°C limit for about 25 minutes. Product probe peaked at 6.9°C (within range).',note:'Door left open. Closed by lab staff, temperature recovered.'},
+ {id:'TKT-IOT-0010',inst:'fd',sk:'p',open:false,at:clock(650),msg:'Previous batch LYO-117: chamber pressure rose to 0.450 mbar in primary drying, above the 0.300 mbar limit.',note:'Door gasket cleaned by Karthik (field engineer). Vacuum back to normal.'}];
 function openTicket(s,v,mins){tid++;tickets.unshift({id:'TKT-IOT-'+String(tid).padStart(4,'0'),inst:s.o.id,sk:s.key,open:true,at:clock(mins||0),
   msg:`${s.o.name}: ${s.label.toLowerCase()} at ${fv(s,v)}, outside the safe range (${rng(s)}).`,eng:'Not assigned'})}
 openTicket(U,last(U),60);
 
-/* gauge: semicircle dial */
 function gauge(s){
-  const v=last(s),lo=s.lo??0,sp=span(s),mn=s.lo===null?0:lo-sp*.6,mx=s.hi+sp*.6;
+  const v=last(s),k=cur(s),lo=s.lo??0,sp=span(s),mn=s.lo===null?(s.unit==='mbar'?0:s.hi-sp*3):lo-sp*.6,mx=s.unit==='mbar'?s.hi*1.8:s.hi+sp*.6;
   const t=x=>Math.min(1,Math.max(0,(x-mn)/(mx-mn))),P=x=>{const a=Math.PI*(1-t(x));return[(100+78*Math.cos(a)).toFixed(1),(100-78*Math.sin(a)).toFixed(1)]};
   const arc=(a,b,c,w,op)=>{const p=P(a),q=P(b);return`<path d="M${p[0]} ${p[1]}A78 78 0 0 1 ${q[0]} ${q[1]}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`};
-  const k=st(s,v),m=P(v);
-  return`<svg viewBox="0 0 200 112" aria-hidden="true">${arc(mn,mx,'var(--line)',14,1)}${arc(lo,s.hi,'var(--ok)',14,.35)}${arc(mn,v,COL[k],5,.9)}<circle cx="${m[0]}" cy="${m[1]}" r="9" fill="${COL[k]}" stroke="var(--panel)" stroke-width="3"/></svg>`;
+  const m=P(v);return`<svg viewBox="0 0 200 108" aria-hidden="true">${arc(mn,mx,'var(--line)',14,1)}${arc(s.lo===null?mn:lo,s.hi,'var(--ok)',14,.35)}${arc(mn,v,COL[k],5,.9)}<circle cx="${m[0]}" cy="${m[1]}" r="9" fill="${COL[k]}" stroke="var(--panel)" stroke-width="3"/></svg>`;
 }
-/* 24 h chart */
-function draw(fig){
-  const s=all.find(x=>x.o.id===sel&&x.key===fig.dataset.k);if(!s)return;
-  const svg=fig.querySelector('svg'),W=fig.clientWidth,H=fig.clientHeight,nr=W<460,a=s.d;if(W<80||H<80)return;
-  const L=nr?44:54,R=nr?10:78,T=12,B=26,lo=s.lo??0;
-  let mn=Math.min(lo,...a),mx=Math.max(s.hi,...a);const pd=(mx-mn)*.12||1;mn=s.lo===null?0:mn-pd;mx+=pd;
-  const x=i=>L+i/(N-1)*(W-L-R),y=v=>T+(mx-v)/(mx-mn)*(H-T-B),gid='g'+s.o.id+s.key;
-  let o=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ind)" stop-opacity=".28"/><stop offset="1" stop-color="var(--ind)" stop-opacity="0"/></linearGradient></defs>`;
-  o+=`<rect x="${L}" y="${y(s.hi)}" width="${W-L-R}" height="${y(lo)-y(s.hi)}" fill="var(--ok)" opacity=".1" rx="4"/>`;
-  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11.5" fill="var(--mut)">${v.toFixed(s.dec>1?2:0)}</text>`}
-  const lims=[[s.hi,'High '+s.hi]];if(s.lo!==null)lims.push([s.lo,'Low '+s.lo]);
-  lims.forEach(([v,t])=>{o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--red)" stroke-dasharray="5 4" opacity=".7"/>`;if(!nr)o+=`<text x="${W-R+6}" y="${y(v)+4}" font-size="11.5" fill="var(--red)">${t}</text>`});
-  (nr?[24,12,0]:[24,18,12,6,0]).forEach(h=>{o+=`<text x="${x(N-1-h*60/STEP)}" y="${H-6}" text-anchor="middle" font-size="11.5" fill="var(--mut)">${h?h+' h ago':'Now'}</text>`});
-  let p='',q='',out=false;
-  a.forEach((v,i)=>{const pt=x(i).toFixed(1)+' '+y(v).toFixed(1);p+=(i?'L':'M')+pt;const bad=st(s,v)==='alarm';
-   if(bad)q+=out?'L'+pt:(i?'M'+x(i-1).toFixed(1)+' '+y(a[i-1]).toFixed(1)+'L':'M')+pt;out=bad});
-  o+=`<path d="${p}L${x(N-1)} ${H-B}L${L} ${H-B}Z" fill="url(#${gid})"/><path d="${p}" fill="none" stroke="var(--ind)" stroke-width="2"/><path d="${q}" fill="none" stroke="var(--red)" stroke-width="3"/>`;
-  const lv=last(s);o+=`<circle cx="${x(N-1)}" cy="${y(lv)}" r="5" fill="${COL[st(s,lv)]}" stroke="var(--panel)" stroke-width="2"/>`;
-  const hi=hover[s.key],tip=fig.querySelector('.tip');
-  if(hi!=null){o+=`<line x1="${x(hi)}" x2="${x(hi)}" y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="3 3"/><circle cx="${x(hi)}" cy="${y(a[hi])}" r="4.5" fill="var(--ind)"/>`;
-   tip.style.display='block';tip.style.left=x(hi)+'px';tip.style.top=y(a[hi])+'px';tip.textContent=`${clock((N-1-hi)*STEP)} · ${fv(s,a[hi])}`}else tip.style.display='none';
-  svg.innerHTML=o;
+const pth=(a,x,y)=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
+const badP=(s,a,x,y)=>{let q='',out=false;a.forEach((v,i)=>{const pt=x(i).toFixed(1)+' '+y(v).toFixed(1),b=st(s,v,i)==='alarm';if(b)q+=out?'L'+pt:(i?'M'+x(i-1).toFixed(1)+' '+y(a[i-1]).toFixed(1)+'L':'M')+pt;out=b});return q};
+const txt=(x,y,t,c='var(--mut)',an='middle',fs=11.5,fw=400)=>`<text x="${x}" y="${y}" text-anchor="${an}" font-size="${fs}" font-weight="${fw}" fill="${c}">${t}</text>`;
+const line=(x1,y1,x2,y2,c,da='',op=1,w=1)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${da?`stroke-dasharray="${da}"`:''} opacity="${op}"/>`;
+function tipAt(fig,W,px,py,html){const tip=fig.querySelector('.tip');if(html==null){tip.style.display='none';return}
+  tip.style.display='block';tip.innerHTML=html;tip.style.left=Math.min(Math.max(px,130),W-130)+'px';tip.style.top=py+'px'}
+
+/* combined chart: all sensors of one instrument on one time axis, like a chamber recorder printout */
+function drawCombo(fig,o){
+  const svg=fig.querySelector('svg'),W=fig.clientWidth,H=fig.clientHeight;if(W<80||H<80)return;
+  const ss=o.sensors,nr=W<520,L=nr?40:50,R=nr?12:76,T=16,B=30;
+  let lo=Math.min(0,...ss.map(s=>Math.min(s.lo,...s.d))),hi=Math.max(...ss.map(s=>Math.max(s.hi,...s.d)))*1.08;
+  const rough=(hi-lo)/5,mg=10**Math.floor(Math.log10(rough)),stp=[1,2,2.5,5,10].map(f=>f*mg).find(f=>f>=rough);lo=Math.floor(lo/stp)*stp;hi=Math.ceil(hi/stp)*stp;
+  const x=i=>L+i/(N-1)*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);let g='';
+  for(let v=lo;v<=hi+1e-9;v+=stp){g+=line(L,y(v),W-R,y(v),'var(--line)')+txt(L-8,y(v)+4,v.toFixed(0),'var(--mut)','end')}
+  if(lo<0)g+=line(L,y(0),W-R,y(0),'var(--mut)','2 3',.8);
+  (nr?[24,12,0]:[24,20,16,12,8,4,0]).forEach(h=>{g+=txt(x(N-1-h*12),H-8,h?(nr?h+' h':h+' h ago'):'Now')});
+  ss.forEach(s=>{[s.lo,s.hi].forEach(v=>{g+=line(L,y(v),W-R,y(v),s.col,'6 4',.55)});
+   g+=`<path d="${pth(s.d,x,y)}" fill="none" stroke="${s.col}" stroke-width="2.4" stroke-linejoin="round"/><path d="${badP(s,s.d,x,y)}" fill="none" stroke="var(--red)" stroke-width="3.4"/>`;
+   const lv=last(s);g+=`<circle cx="${x(N-1)}" cy="${y(lv)}" r="4.5" fill="${s.col}" stroke="var(--panel2)" stroke-width="2"/>`;
+   if(!nr)g+=txt(W-R+8,y(s.sp)+4,s.sp+(s.unit==='°C'?'°C':s.unit==='% RH'?'%RH':'%'),s.col,'start',12,700)});
+  if(hv!=null&&hv<N){g+=line(x(hv),T,x(hv),H-B,'var(--mut)','3 3');ss.forEach(s=>{g+=`<circle cx="${x(hv)}" cy="${y(s.d[hv])}" r="4" fill="${s.col}"/>`});
+   tipAt(fig,W,x(hv),y(Math.max(...ss.map(s=>s.d[hv]))),`<b>${clock((N-1-hv)*STEP)}</b><br>`+ss.map(s=>`${s.short}: ${fv(s,s.d[hv])}`).join('<br>'))}else tipAt(fig,W,0,0,null);
+  svg.innerHTML=g;
 }
-const ro=new ResizeObserver(es=>es.forEach(e=>draw(e.target)));
+/* freeze-drying cycle chart: temperatures on the left axis, pressure on a log right axis, process phases */
+function drawLyo(fig,o){
+  const svg=fig.querySelector('svg'),W=fig.clientWidth,H=fig.clientHeight;if(W<80||H<80)return;
+  const nr=W<520,L=nr?36:50,R=nr?42:62,T=30,B=nr?28:46,lg=Math.log10,pMax=2000,pMin=.01;
+  const x=i=>L+i/(M-1)*(W-L-R),yT=v=>T+(40-v)/120*(H-T-B),yP=v=>T+(lg(pMax)-lg(Math.max(v,pMin)))/(lg(pMax)-lg(pMin))*(H-T-B);
+  let g=`<rect x="${x(LYO.frz*12)}" y="${T}" width="${x(LYO.pri*12)-x(LYO.frz*12)}" height="${H-T-B}" fill="var(--ind)" opacity=".05"/>`;
+  for(let v=-80;v<=40;v+=20)g+=line(L,yT(v),W-R,yT(v),'var(--line)')+txt(L-6,yT(v)+4,v,'var(--mut)','end');
+  g+=line(L,yT(0),W-R,yT(0),'var(--mut)','4 3',.9)+txt(L+6,yT(0)-5,'0 °C','var(--mut)','start');
+  [1000,100,10,1,.1,.01].forEach(v=>{g+=txt(W-R+6,yP(v)+4,v>=1?v:v,'var(--c-pres)','start')});
+  [[0,LYO.frz,'Freezing'],[LYO.frz,LYO.pri,'Primary drying'],[LYO.pri,LYO.end,nr?'Secondary':'Secondary drying']].forEach(([a,b,t])=>{
+   g+=line(x(b*12-(b===LYO.end?1:0)),T-16,x(b*12-(b===LYO.end?1:0)),H-B,'var(--mut)','',.35)+txt((x(a*12)+x(Math.min(b*12,M-1)))/2,T-6,t,'var(--ink)','middle',nr?10.5:12.5,700)});
+  for(let h=0;h<=LYO.end;h+=nr?8:4)g+=txt(x(Math.min(h*12,M-1)),H-B+16,h+' h');
+  if(!nr)g+=txt((L+W-R)/2,H-6,'Time (hours)','var(--mut)','middle',12,600);
+  const plan=[];for(let i=0;i<M;i++)plan.push(shelfSP(i/12));
+  g+=`<path d="${pth(plan,x,yT)}" fill="none" stroke="var(--c-shelf)" stroke-width="1.6" stroke-dasharray="5 4" opacity=".5"/>`;
+  g+=line(L,yT(-50),W-R,yT(-50),'var(--c-cond)','6 4',.6)+line(L,yP(.3),W-R,yP(.3),'var(--c-pres)','6 4',.6);
+  [[SH,yT],[PR,yT],[CD,yT],[PS,yP]].forEach(([s,y])=>{g+=`<path d="${pth(s.d,x,y)}" fill="none" stroke="${s.col}" stroke-width="${s===PR?2.6:2.2}" stroke-linejoin="round"/>`;if(s.hi!==null)g+=`<path d="${badP(s,s.d,x,y)}" fill="none" stroke="var(--red)" stroke-width="3.4"/>`});
+  g+=line(x(pos),T-2,x(pos),H-B,'var(--ind)','',.9,1.5)+`<circle cx="${x(pos)}" cy="${yT(last(PR))}" r="5" fill="var(--c-prod)" stroke="var(--panel2)" stroke-width="2"/>`;
+  if(hv!=null&&hv<=pos){g+=line(x(hv),T,x(hv),H-B,'var(--mut)','3 3');
+   tipAt(fig,W,x(hv),yT(SH.d[hv]),`<b>${(hv/12).toFixed(1)} h · ${phase(hv/12)}</b><br>`+FD.sensors.map(s=>`${s.short}: ${fv(s,s.d[hv])}`).join('<br>'))}else tipAt(fig,W,0,0,null);
+  svg.innerHTML=g;
+}
+const drawFig=()=>{const f=document.querySelector('#detail .fig');if(!f)return;const o=inst.find(i=>i.id===sel);o.lyo?drawLyo(f,o):drawCombo(f,o)};
+const ro=new ResizeObserver(drawFig);
 
 function buildDetail(){
-  const o=inst.find(i=>i.id===sel);
-  $('detail').innerHTML=`<div class="dhead">${ico(o.icon,o.hue,o.hue+'22')}<div style="flex:1"><h2>${o.name}</h2><div class="mut">${o.loc} · ${o.sensors.length} sensor${o.sensors.length>1?'s':''}</div></div><span class="pill" id="dSt"></span></div>`+
-   o.sensors.map(s=>`<div class="sensor" id="sb-${s.key}"><div class="shead"><h3>${s.label}</h3><button class="ghost" data-fault="${s.key}">Test fault</button></div>
-    <div class="sbody"><div class="gauge"><div id="gg-${s.key}"></div><div class="gv" id="gv-${s.key}"></div><div class="gr">Safe ${rng(s)} · set ${s.sp}</div><span class="pill" id="gs-${s.key}" style="margin-top:8px"></span></div>
-    <div class="fig" data-k="${s.key}" style="min-height:${o.sensors.length>1?210:280}px"><svg role="img" aria-label="${s.label}, last 24 hours"></svg><div class="tip"></div></div></div></div>`).join('')+
-   `<p class="mut" style="margin:12px 0 0">Last 24 hours, one reading every 5 minutes. Green band = safe range. Point at a graph to read a value.</p>`;
-  hover={};
-  $('detail').querySelectorAll('.fig').forEach(f=>{ro.observe(f);
-   const mv=e=>{const r=f.getBoundingClientRect(),nr=r.width<460,L=nr?44:54,R=nr?10:78;const i=Math.round((e.clientX-r.left-L)/(r.width-L-R)*(N-1));hover[f.dataset.k]=i>=0&&i<N?i:null;draw(f)};
-   f.addEventListener('pointermove',mv);f.addEventListener('pointerleave',()=>{hover[f.dataset.k]=null;draw(f)})});
+  const o=inst.find(i=>i.id===sel);hv=null;
+  $('detail').innerHTML=`<div class="dhead">${ico(o.icon,o.hue,o.hue+'22')}<div style="flex:1"><h2>${o.name}</h2><div class="mut">${o.loc} · ${o.sensors.length} sensors</div></div><span class="pill" id="dSt"></span></div>
+   <div class="tiles" id="tiles"></div>
+   <div class="chartbox"><div class="shead"><h3>${o.lyo?'Freeze-drying cycle · batch LYO-118':o.sensors.map(s=>s.short==='Temp'?'Temperature':s.label).join(' and ')+' · last 24 hours'}</h3><span class="mut" id="cSub"></span></div>
+   <div class="fig" style="min-height:${o.lyo?380:320}px"><svg role="img" aria-label="Sensor chart"></svg><div class="tip"></div></div>
+   <div class="legend" id="legend"></div></div>`;
+  const f=$('detail').querySelector('.fig');ro.disconnect();ro.observe(f);
+  f.addEventListener('pointermove',e=>{const r=f.getBoundingClientRect(),nr=r.width<520,L=o.lyo?(nr?36:50):(nr?40:50),R=o.lyo?(nr?42:62):(nr?12:76),n=o.lyo?M:N;
+   const i=Math.round((e.clientX-r.left-L)/(r.width-L-R)*(n-1));hv=i>=0&&i<n?i:null;drawFig()});
+  f.addEventListener('pointerleave',()=>{hv=null;drawFig()});
 }
+function tile(s){const k=cur(s),v=last(s);
+  if(s.hi===null)return`<div class="tile"><div class="lab"><i class="sw" style="background:${s.col}"></i>${s.label}</div><div class="big">${fv(s,v)}</div>
+   <div class="mut">${s.key==='sh'?'Recipe set point '+shelfSP(pos/12).toFixed(0)+'°C':'Shelf − product: '+(last(SH)-v).toFixed(1)+'°C'}</div></div>`;
+  return`<div class="tile ${k==='alarm'?'alarm':''}"><div class="lab"><i class="sw" style="background:${s.col}"></i>${s.label}</div><div class="gauge">${gauge(s)}</div>
+   <div class="big" style="text-align:center;margin-top:-4px">${fv(s,v)}</div><div class="mut" style="text-align:center">Safe ${rng(s)}</div>
+   <div class="trow"><span class="pill ${k}">${LBL[k]}</span><button class="ghost" data-fault="${s.key}" ${s.fault?'disabled':''}>${s.fault?'Fault running…':'Test fault'}</button></div></div>`}
 function render(){
-  const ss=all.map(s=>st(s,last(s)));
+  const ss=all.map(cur);
   $('fSn').textContent=all.length;$('fAl').textContent=ss.filter(k=>k==='alarm').length;$('fWa').textContent=ss.filter(k=>k==='warn').length;
   $('fTk').textContent=tickets.filter(t=>t.open).length;$('fAlBox').className=ss.includes('alarm')?'hot':'';
   const bad=all.filter((s,i)=>ss[i]==='alarm');
   $('finding').textContent=bad.length?`${bad[0].o.name} needs attention: ${bad[0].label.toLowerCase()} ${fv(bad[0],last(bad[0]))}, limit ${fv(bad[0],bad[0].hi)}`+(bad.length>1?` (+${bad.length-1} more)`:''):'All 6 instruments are within their safe range';
-  $('list').innerHTML=inst.map(o=>{const k=worst(o.sensors.map(s=>st(s,last(s))));
-   return`<button class="item ${k==='alarm'?'alarm':''}" data-id="${o.id}" aria-pressed="${o.id===sel}">${ico(o.icon,o.hue,o.hue+'22')}<span class="t"><b>${o.name}</b><span class="chips">${o.sensors.map(s=>`<span class="chip" style="color:${st(s,last(s))==='ok'?'var(--mut)':COL[st(s,last(s))]}">${fv(s,last(s))}</span>`).join('')}</span></span><span class="dot" style="background:${COL[k]}" title="${LBL[k]}"></span></button>`}).join('');
-  const o=inst.find(i=>i.id===sel),dk=worst(o.sensors.map(s=>st(s,last(s))));
+  $('list').innerHTML=inst.map(o=>{const k=worst(o.sensors.map(cur));
+   return`<button class="item ${k==='alarm'?'alarm':''}" data-id="${o.id}" aria-pressed="${o.id===sel}">${ico(o.icon,o.hue,o.hue+'22')}<span class="t"><b>${o.name}</b><span class="chips">${o.lyo?`<span class="chip">${phase(pos/12)}</span>`:''}${mon(o).map(s=>`<span class="chip" style="color:${cur(s)==='ok'?'var(--mut)':COL[cur(s)]}">${fv(s,last(s))}</span>`).join('')}</span></span><span class="dot" style="background:${COL[k]}" title="${LBL[k]}"></span></button>`}).join('');
+  const o=inst.find(i=>i.id===sel),dk=worst(o.sensors.map(cur));
   $('dSt').className='pill '+dk;$('dSt').textContent=LBL[dk];
-  o.sensors.forEach(s=>{const k=st(s,last(s));$('sb-'+s.key).className='sensor'+(k==='alarm'?' alarm':'');$('gg-'+s.key).innerHTML=gauge(s);$('gv-'+s.key).textContent=fv(s,last(s));
-   const g=$('gs-'+s.key);g.className='pill '+k;g.textContent=LBL[k];const b=document.querySelector(`[data-fault="${s.key}"]`);b.disabled=s.fault;b.textContent=s.fault?'Fault running…':'Test fault'});
-  document.querySelectorAll('#detail .fig').forEach(draw);
-  renderTickets();
-  $('rep').innerHTML=all.map(s=>{const a=s.d,mn=Math.min(...a),mx=Math.max(...a),av=a.reduce((p,c)=>p+c,0)/N,oo=a.filter(v=>st(s,v)==='alarm').length*STEP;
-   return`<tr><td>${s.o.name}</td><td>${s.label}</td><td>${rng(s)}</td><td class="n">${fv(s,mn)}</td><td class="n">${fv(s,mx)}</td><td class="n">${fv(s,av)}</td><td class="n" style="color:${oo?'var(--red)':'inherit'};font-weight:${oo?700:400}">${oo?(oo>=60?Math.floor(oo/60)+' h ':'')+oo%60+' min':'None'}</td></tr>`}).join('');
+  let tl='';if(o.lyo){const h=pos/12;tl=`<div class="tile"><div class="lab">Batch progress</div><div class="big">${phase(h)}</div><div class="mut">${h.toFixed(1)} h of ${LYO.end} h · about ${Math.max(0,LYO.end-h).toFixed(1)} h left</div><div class="bar"><i style="width:${(h/LYO.end*100).toFixed(1)}%"></i></div></div>`}
+  $('tiles').innerHTML=tl+o.sensors.map(tile).join('');
+  $('cSub').textContent=o.lyo?'Point at the graph to read values':'Dashed lines = tolerance limits';
+  $('legend').innerHTML=o.sensors.map(s=>`<span><i class="sw" style="background:${s.col}"></i>${s.label} <b>${fv(s,last(s))}</b></span>`).join('')+
+   (o.lyo?`<span><i class="sw dash" style="border-color:var(--c-shelf)"></i>Recipe shelf set point</span><span><i class="sw dash" style="border-color:var(--mut)"></i>Limits: condenser −50°C, pressure 0.3 mbar</span>`:'')+`<span><i class="sw" style="background:var(--red)"></i>Out of range</span>`;
+  drawFig();renderTickets();
+  $('rep').innerHTML=all.filter(s=>s.hi!==null).map(s=>{const a=s.d,mn=Math.min(...a),mx=Math.max(...a),av=a.reduce((p,c)=>p+c,0)/a.length,oo=a.filter((v,i)=>st(s,v,i)==='alarm').length*STEP;
+   return`<tr><td>${s.o.name}</td><td>${s.label}</td><td>${rng(s)}</td><td class="n">${fv(s,mn)}</td><td class="n">${fv(s,mx)}</td><td class="n">${s.unit==='mbar'?'–':fv(s,av)}</td><td class="n" style="color:${oo?'var(--red)':'inherit'};font-weight:${oo?700:400}">${oo?(oo>=60?Math.floor(oo/60)+' h ':'')+oo%60+' min':'None'}</td></tr>`}).join('');
 }
 function renderTickets(){
   const sig=JSON.stringify(tickets);if(sig===tSig)return;tSig=sig;
@@ -258,18 +320,25 @@ function renderTickets(){
    ${t.open?`<div class="row"><select data-eng="${i}" aria-label="Assign engineer">${ENG.map(e=>`<option${e===t.eng?' selected':''}>${e}</option>`).join('')}</select><button class="btn" data-res="${i}">Mark resolved</button></div>`
    :`<p class="mut">${t.note||`Resolved by ${t.eng} at ${t.closed}.`}</p>`}</div>`}).join('');
 }
+function check(s){const i=s.d.length-1;if(st(s,last(s),i)==='alarm'&&!tickets.some(t=>t.open&&t.inst===s.o.id&&t.sk===s.key))openTicket(s,last(s))}
+function tickLyo(){
+  if(pos>=M-1){if(++endWait<6)return;pos=0;endWait=0;FD.sensors.forEach(s=>s.d=[full[s.key][0]]);return}
+  pos++;dev=CD.fault?Math.min(dev+3,60):dev*.5;
+  mult=PS.fault?Math.min(mult*1.4,40):dev>15?Math.min(mult*1.15,40):1+(mult-1)*.5;
+  SH.d.push(full.sh[pos]);PR.d.push(full.pr[pos]+(dev>20?dev*.05:0));CD.d.push(full.cd[pos]+dev);PS.d.push(full.p[pos]*(pos/12>4.8?mult:1));
+  FD.sensors.forEach(check);
+}
 function tick(){
-  all.forEach(s=>{const l=last(s);let v;
+  all.filter(s=>!s.o.lyo).forEach(s=>{const l=last(s);let v;
    if(s.fault)v=Math.min(l+span(s)*.12+Math.random()*s.nz*.6,s.hi+span(s)*.9);
    else v=l+(s.sp-l)*(s.o.id==='cold'?.05:.15)+rnd()*s.nz*1.4;
-   v=Math.max(v,floor0(s));s.d.push(v);s.d.shift();
-   if(st(s,v)==='alarm'&&!tickets.some(t=>t.open&&t.inst===s.o.id&&t.sk===s.key))openTicket(s,v)});
-  Object.keys(hover).forEach(k=>{if(hover[k]!=null)hover[k]=Math.max(0,hover[k]-1)});
+   s.d.push(v);s.d.shift();check(s)});
+  tickLyo();if(hv!=null&&!inst.find(i=>i.id===sel).lyo)hv=Math.max(0,hv-1);
   render();
 }
-$('flow').innerHTML=[['sensor','1. Sensor','A small ESP32 board with a temperature, humidity, CO₂ or vacuum probe sits on the instrument, outside its own software.'],
- ['cloud','2. Cloud','Every 5 minutes it sends readings over the lab Wi-Fi to a cloud database such as Firebase.'],
- ['crm','3. I Love CRM','This page checks every reading against its safe range and opens a service ticket on a breach.'],
+$('flow').innerHTML=[['sensor','1. Sensors','Two or more probes per instrument: product or chamber temperature plus room temperature, humidity, CO₂ or vacuum. Fitted outside the instrument\'s own software.'],
+ ['cloud','2. Cloud','Every 5 minutes the readings go over the lab Wi-Fi to a cloud database such as Firebase.'],
+ ['crm','3. I Love CRM','Each reading is checked against its safe range, and a service ticket opens on a breach.'],
  ['bell','4. Alert','The lab in-charge gets a WhatsApp message and the service engineer is assigned from the ticket.']]
  .map(([k,h,p])=>`<div class="step">${ico(k,'var(--ind)','var(--indSoft)')}<h3>${h}</h3><p>${p}</p></div>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;

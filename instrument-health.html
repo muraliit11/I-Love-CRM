@@ -121,10 +121,11 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .others{margin-top:14px;display:flex;flex-direction:column;gap:8px}.others .ghost{text-align:left;color:var(--red);border-color:var(--red);min-height:38px}
 .cc svg{width:100%;height:auto;margin:10px 0 4px}.cc ul{margin:6px 0 10px;padding-left:18px;font-size:14px}.cc li{margin:4px 0}.cc h2{margin-bottom:6px}
 .soon{display:inline-block;font-size:12px;font-weight:700;color:var(--ind);background:var(--indSoft);border-radius:99px;padding:2px 10px;margin-bottom:8px}
-.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+#hist td:first-child,#hist td:nth-child(3){white-space:nowrap}
 .big-fig{min-height:380px}
 .tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.tile .trow{flex-wrap:nowrap}.tile .trow .mut{flex:1}
+.tile .trow .mut{flex:1 1 90px}
 /* desktop: the main screen fits the browser window, each column scrolls on its own if needed */
 @media(min-width:1201px) and (min-height:620px){
  .screen{height:100vh;display:flex;flex-direction:column}
@@ -139,6 +140,15 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
  #detail .tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
  .side{overflow-y:auto;min-height:0;padding-right:2px}
 }
+.status #findingTxt{flex:1}
+.demo{font-size:12.5px;font-weight:500;opacity:.8;white-space:nowrap}
+.morebtn{min-height:30px;font-size:13px;font-weight:700;border-radius:99px;padding:0 12px;background:transparent;color:inherit;border:1px solid currentColor}
+.morebtn:hover{background:rgba(127,127,127,.15)}
+dialog#more{width:min(1100px,94vw);max-height:88vh;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h3.sub{font-size:15px;margin:18px 0 6px}.how{margin-top:16px}.how .flow{margin-top:10px}
+dialog#more::backdrop{background:rgba(10,10,30,.55)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.mhead h2{margin:0}
+@media(max-width:600px){.status{flex-wrap:wrap}.demo{order:3}}
 .tip{white-space:normal!important;min-width:150px;line-height:1.45}
 @media(max-width:1200px){.layout{grid-template-columns:280px minmax(0,1fr)}.tickets{grid-column:1/-1}}
 @media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}.list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.item{width:250px;flex:none;scroll-snap-align:start}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -156,7 +166,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <span class="sum" id="sum"></span>
     <button class="ghost theme" id="theme" type="button"></button>
   </div>
-  <p class="status" id="finding"></p>
+  <div class="status" id="finding"><span id="findingTxt"></span><span class="demo">Demo · simulated data</span><button class="morebtn" id="moreBtn" type="button">Details of selected instrument</button></div>
 </div></header>
 
 <section class="band main"><div class="wrap layout">
@@ -189,18 +199,23 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </div>
 </section>
 </div>
-<div class="wrap note" style="padding:0 max(4vw,16px)">Demo with simulated sensor data. Lab, rooms and engineer names are samples.</div>
 
-<section class="band" style="padding-top:0"><div class="wrap panel">
-  <details class="more"><summary>More details: 24-hour report and how it works</summary>
-  <div class="scroll" style="margin-top:10px"><table class="stack">
-    <thead><tr><th>Instrument</th><th>Sensor</th><th>Safe range</th><th class="n">Min</th><th class="n">Max</th><th class="n">Average</th><th class="n">Out of range</th></tr></thead>
+
+<dialog id="more" aria-labelledby="moreH">
+  <div class="mhead"><div><h2 id="moreH">Details</h2><div class="mut" id="moreSub"></div></div><button class="ghost" id="moreClose" type="button" aria-label="Close">✕ Close</button></div>
+  <h3 class="sub" id="repH">Last 24 hours</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Sensor</th><th>Safe range</th><th class="n">Now</th><th class="n">Min</th><th class="n">Max</th><th class="n">Average</th><th class="n">Out of range</th></tr></thead>
     <tbody id="rep"></tbody>
   </table></div>
-  <div class="flow" id="flow"></div>
-  <p class="mut">All readings are generated in your browser. WhatsApp alerts are simulated. In a real setup each instrument gets an external sensor, not connected to the instrument's own software.</p>
-  </details>
-</div></section>
+  <h3 class="sub">Alert history</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Ticket</th><th>Status</th><th>Opened</th><th>Details</th></tr></thead>
+    <tbody id="hist"></tbody>
+  </table></div>
+  <details class="how"><summary>How it works</summary><div class="flow" id="flow"></div>
+  <p class="mut">Demo: all readings are generated in your browser and WhatsApp alerts are simulated. Lab, rooms and engineer names are samples. In a real setup each instrument gets an external sensor, not connected to the instrument's own software.</p></details>
+</dialog>
 
 <script>
 {
@@ -381,7 +396,7 @@ function render(){
   $('sum').innerHTML=`${inst.length} instruments · ${na?`<b>${na} in alarm</b>`:'0 in alarm'} · ${nt} open ticket${nt===1?'':'s'}`;
   const bad=all.filter((s,i)=>ss[i]==='alarm');
   $('finding').className='status '+(bad.length?'alarm':'ok');
-  $('finding').textContent=bad.length?`⚠ ${bad[0].o.name}: ${bad[0].label.toLowerCase()} ${fv(bad[0],last(bad[0]))}, limit ${fv(bad[0],bad[0].lo!==null&&last(bad[0])<bad[0].lo?bad[0].lo:bad[0].hi)}`+(bad.length>1?` (+${bad.length-1} more)`:''):'✓ All instruments within safe range';
+  $('findingTxt').textContent=bad.length?`⚠ ${bad[0].o.name}: ${bad[0].label.toLowerCase()} ${fv(bad[0],last(bad[0]))}, limit ${fv(bad[0],bad[0].lo!==null&&last(bad[0])<bad[0].lo?bad[0].lo:bad[0].hi)}`+(bad.length>1?` (+${bad.length-1} more)`:''):'✓ All instruments within safe range';
   $('list').innerHTML=inst.map(o=>{const k=worst(o.sensors.map(cur));
    return`<button class="item ${k==='alarm'?'alarm':''}" data-id="${o.id}" aria-pressed="${o.id===sel}">${ico(o.icon,o.hue,o.hue+'22')}<span class="t"><b>${o.name}</b><span class="chips">${o.lyo?`<span class="chip">${phase(pos/12)}</span>`:o.ac?`<span class="chip">${acPhase(apos/2)}</span>`:''}${mon(o).map(s=>`<span class="chip" style="color:${cur(s)==='ok'?'var(--mut)':COL[cur(s)]}">${fv(s,last(s))}</span>`).join('')}</span></span><span class="dot" style="background:${COL[k]}" title="${LBL[k]}"></span></button>`}).join('');
   const o=inst.find(i=>i.id===sel),dk=worst(o.sensors.map(cur));
@@ -393,8 +408,16 @@ function render(){
   $('legend').innerHTML=o.sensors.map(s=>`<span><i class="sw" style="background:${s.col}"></i>${s.short}</span>`).join('')+
    `<span><i class="sw dash" style="border-color:var(--mut)"></i>${o.lyo?'Limits / recipe set point':o.ac?'Hold limits 121–124°C':'Safe limits'}</span><span><i class="sw" style="background:var(--red)"></i>Out of range</span>`;
   drawFig();renderTickets();
-  $('rep').innerHTML=all.filter(s=>s.hi!==null).map(s=>{const a=s.d,mn=Math.min(...a),mx=Math.max(...a),av=a.reduce((p,c)=>p+c,0)/a.length,oo=a.filter((v,i)=>st(s,v,i)==='alarm').length*STEP;
-   return`<tr><td>${s.o.name}</td><td>${s.label}</td><td>${rng(s)}</td><td class="n">${fv(s,mn)}</td><td class="n">${fv(s,mx)}</td><td class="n">${s.unit==='mbar'?'–':fv(s,av)}</td><td class="n" style="color:${oo?'var(--red)':'inherit'};font-weight:${oo?700:400}">${oo?(oo>=60?Math.floor(oo/60)+' h ':'')+oo%60+' min':'None'}</td></tr>`}).join('');
+  if($('more').open)renderMore();
+}
+function renderMore(){
+  const o=inst.find(i=>i.id===sel),stp=o.ac?.5:STEP,per=o.lyo?'This batch so far':o.ac?'This cycle so far':'Last 24 hours';
+  $('moreH').textContent=o.name+' · details';$('moreSub').textContent=o.loc;$('repH').textContent=per;
+  const dur=m=>{m=Math.round(m);return m?(m>=60?Math.floor(m/60)+' h ':'')+m%60+' min':'None'};
+  $('rep').innerHTML=o.sensors.map(s=>{const a=s.d,mn=Math.min(...a),mx=Math.max(...a),av=a.reduce((p,c)=>p+c,0)/a.length,lim=s.hi!==null,oo=lim?a.filter((v,i)=>st(s,v,i)==='alarm').length*stp:0;
+   return`<tr><td><i class="sw" style="background:${s.col};margin-right:8px"></i>${s.label}</td><td>${rng(s)}</td><td class="n">${fv(s,last(s))}</td><td class="n">${fv(s,mn)}</td><td class="n">${fv(s,mx)}</td><td class="n">${s.unit==='mbar'||o.cyc?'–':fv(s,av)}</td><td class="n" style="color:${oo?'var(--red)':'inherit'};font-weight:${oo?700:400}">${lim?dur(oo):'–'}</td></tr>`}).join('');
+  const h=tickets.filter(t=>t.inst===sel);
+  $('hist').innerHTML=h.length?h.map(t=>`<tr><td>${t.id}</td><td><span class="pill ${t.open?'alarm':'ok'}">${t.open?'Open':'Resolved'}</span></td><td>${t.at}</td><td>${t.msg}${t.open?'':`<div class="mut">${t.note||`Resolved by ${t.eng} at ${t.closed}.`}</div>`}</td></tr>`).join(''):'<tr><td colspan="4" class="mut">No alerts for this instrument.</td></tr>';
 }
 function renderTickets(){
   const back=t=>{const x=all.find(z=>z.o.id===t.inst&&z.key===t.sk);return x&&cur(x)==='ok'};
@@ -447,6 +470,8 @@ const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='d
 const setThemeBtn=()=>{$('theme').textContent=isDark()?'☀ Light mode':'☾ Dark mode'};
 $('theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('ih-theme',t)}catch(e){}setThemeBtn();tSig='';render()});
 setThemeBtn();
+$('moreBtn').addEventListener('click',()=>{renderMore();$('more').showModal()});$('moreClose').addEventListener('click',()=>$('more').close());
+$('more').addEventListener('click',e=>{if(e.target===$('more'))$('more').close()});
 buildDetail();render();setInterval(tick,3000);
 }
 </script>

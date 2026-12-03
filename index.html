@@ -2804,6 +2804,7 @@ var CSS=`
 #c360-pg .empty{color:#64748B;font-size:13px;padding:4px 0}
 #c360-pg .scroll{overflow-x:auto}
 #c360-pg .now{border-left:4px solid #BE123C}
+#c360-pg th.srt{cursor:pointer;color:#4F46E5;user-select:none}#c360-pg th.srt:hover{text-decoration:underline}#c360-pg th.srt span{font-size:10px}
 @media(max-width:700px){#c360-pg .hd{padding:16px}#c360-pg .bd{padding:14px}#c360-pg td,#c360-pg th{padding:6px 5px}}
 `;
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
@@ -2849,9 +2850,12 @@ function showSug(){
 sug.addEventListener('mousedown',function(e){var it=e.target.closest('.it');if(!it)return;e.preventDefault();open(res[+it.dataset.i].c.id);});
 
 /* ---------- customer page ---------- */
-function open(id){
+var SORT={ins:1,hist:1,pay:1},curId=null;
+function sh(k,label){return '<th class="srt" data-sort="'+k+'" title="Click to change order">'+label+' <span>'+(SORT[k]>0?'▲':'▼')+'</span></th>';}
+function ord(k,a){return SORT[k]>0?a:a.slice().reverse();}
+function open(id,keep){curId=id;
   var d=D(),c=(d.clients||[]).find(function(x){return x.id===id;});if(!c)return;
-  sug.style.display='none';if(inp)inp.blur();
+  sug.style.display='none';if(inp)inp.blur();var sy=keep?pg.scrollTop:0;
   var ins=(d.instruments||[]).filter(function(i){return i.clientId===id;}),
       tks=(d.tickets||[]).filter(function(t){return t.clientId===id;}).sort(function(a,b){return new Date(a.openedDate||0)-new Date(b.openedDate||0);}),
       rcs=(d.receipts||[]).filter(function(r){return r.clientId===id||tks.some(function(t){return t.id===r.ticketId;});}),
@@ -2886,28 +2890,28 @@ function open(id){
     due.map(function(r){var t=tks.find(function(x){return x.id===r.ticketId;});return '<tr><td>'+esc(t?t.issue:(r.ticketIssue||r.serviceType||'AMC / other'))+(t?'<span class="mut"> · #'+(nums.get(t.id)||'')+'</span>':'')+'</td><td>'+dt(r.receiptDate)+'</td><td>'+(r.dueDate?dt(r.dueDate):'<span class="mut">not set</span>')+'</td><td class="n" style="color:#BE123C;font-weight:700">'+rs(bal(r))+'</td></tr>';}).join('')+'</table></div>';}
   h+='</div>';
   /* instruments */
-  h+='<div class="card"><h3>Instruments <small>'+ins.length+'</small></h3>'+(ins.length?'<div class="scroll"><table><tr><th>Instrument</th><th>Serial no</th><th>AMC</th><th class="n">Jobs</th><th>Complaint date</th></tr>'+
-    ins.slice().sort(function(x,y){var fx=tks.find(function(t){return t.instrumentId===x.id;}),fy=tks.find(function(t){return t.instrumentId===y.id;});return (fx?new Date(fx.openedDate):8.64e15)-(fy?new Date(fy.openedDate):8.64e15);}).map(function(i){var jt=tks.filter(function(t){return t.instrumentId===i.id;}),a=amc.find(function(x){return x.instrumentId===i.id;});
-      return '<tr><td><b>'+esc(window.__instBase?window.__instBase(i):i.model)+'</b><div class="mut">'+esc(i.type||'')+'</div></td><td>'+esc(i.serialNo||'—')+'</td><td>'+(a?(new Date(a.endDate)>=now?'<span class="pl p-done">till '+dt(a.endDate)+'</span>':'<span class="mut">ended '+dt(a.endDate)+'</span>'):'<span class="mut">—</span>')+'</td><td class="n">'+jt.length+'</td><td style="white-space:nowrap">'+(jt.length?jt.map(function(t){return dt(t.openedDate);}).join('<br>'):'<span class="mut">—</span>')+'</td></tr>';}).join('')+'</table></div>':'<div class="empty">No instruments recorded.</div>')+'</div>';
+  h+='<div class="card"><h3>Instruments <small>'+ins.length+'</small></h3>'+(ins.length?'<div class="scroll"><table><tr><th>Instrument</th><th>Serial no</th><th>AMC</th><th class="n">Jobs</th>'+sh('ins','Complaint date')+'</tr>'+
+    ord('ins',ins.slice().sort(function(x,y){var fx=tks.find(function(t){return t.instrumentId===x.id;}),fy=tks.find(function(t){return t.instrumentId===y.id;});return (fx?new Date(fx.openedDate):8.64e15)-(fy?new Date(fy.openedDate):8.64e15);})).map(function(i){var jt=tks.filter(function(t){return t.instrumentId===i.id;}),a=amc.find(function(x){return x.instrumentId===i.id;});
+      return '<tr><td><b>'+esc(window.__instBase?window.__instBase(i):i.model)+'</b><div class="mut">'+esc(i.type||'')+'</div></td><td>'+esc(i.serialNo||'—')+'</td><td>'+(a?(new Date(a.endDate)>=now?'<span class="pl p-done">till '+dt(a.endDate)+'</span>':'<span class="mut">ended '+dt(a.endDate)+'</span>'):'<span class="mut">—</span>')+'</td><td class="n">'+jt.length+'</td><td style="white-space:nowrap">'+(jt.length?ord('ins',jt).map(function(t){return dt(t.openedDate);}).join('<br>'):'<span class="mut">—</span>')+'</td></tr>';}).join('')+'</table></div>':'<div class="empty">No instruments recorded.</div>')+'</div>';
   /* history */
-  h+='<div class="card"><h3>Service history <small>'+tks.length+' jobs · billed '+rs(billed)+'</small></h3>'+(tks.length?'<div class="scroll"><table><tr><th>Complaint date</th><th>Job</th><th>Problem · instrument</th><th>Engineer</th><th>Status</th><th class="n">Bill</th></tr>'+
-    tks.map(function(t){var rr=rcs.filter(function(r){return r.ticketId===t.id;}),amt=rr.reduce(function(s,r){return s+(Number(r.amount)||0);},0),b=rr.reduce(function(s,r){return s+bal(r);},0);
+  h+='<div class="card"><h3>Service history <small>'+tks.length+' jobs · billed '+rs(billed)+'</small></h3>'+(tks.length?'<div class="scroll"><table><tr>'+sh('hist','Complaint date')+'<th>Job</th><th>Problem · instrument</th><th>Engineer</th><th>Status</th><th class="n">Bill</th></tr>'+
+    ord('hist',tks).map(function(t){var rr=rcs.filter(function(r){return r.ticketId===t.id;}),amt=rr.reduce(function(s,r){return s+(Number(r.amount)||0);},0),b=rr.reduce(function(s,r){return s+bal(r);},0);
       return '<tr><td style="white-space:nowrap">'+dt(t.openedDate)+'</td><td>#'+(nums.get(t.id)||'')+'</td><td><b>'+esc(t.issue)+'</b><div class="mut">'+esc(instLbl(iOf(t.instrumentId)))+'</div>'+
        (t.status==='Resolved'&&t.resolvedDate?'<div class="mut">Done in '+dtxt(days(t.openedDate,t.resolvedDate))+' · '+dt(t.resolvedDate)+'</div>':'')+'</td><td>'+esc(eng(t))+'</td><td>'+pill(t.status)+'</td><td class="n">'+(rr.length?rs(amt)+(b>0?'<div style="color:#BE123C;font-size:12px;font-weight:700">'+rs(b)+' due</div>':'<div class="mut">paid</div>'):'<span class="mut">—</span>')+'</td></tr>';}).join('')+'</table></div>':'<div class="empty">No service jobs yet.</div>')+'</div>';
   /* payments: received (job) date, for, delivered date, mode, amount, payment date, status */
   var payDate=function(r){var lb=window.__rcLabel?window.__rcLabel(r):'';if(Array.isArray(r.payments)&&r.payments.length){var l=r.payments.slice().sort(function(a,b){return new Date(b.date||0)-new Date(a.date||0);})[0];return {d:l.date,part:lb!=='Paid'};}return lb==='Paid'?{d:r.receiptDate}:{d:null};};
   var pays=rcs.slice().sort(function(a,b){var ta=tks.find(function(x){return x.id===a.ticketId;}),tb=tks.find(function(x){return x.id===b.ticketId;});return new Date((ta&&ta.openedDate)||a.receiptDate||0)-new Date((tb&&tb.openedDate)||b.receiptDate||0);});
-  h+='<div class="card"><h3>Payment history <small>collected '+rs(coll)+(dueAmt?' · due '+rs(dueAmt):'')+'</small></h3>'+(pays.length?'<div class="scroll"><table><tr><th>Received date</th><th>For</th><th>Delivered date</th><th>Mode</th><th class="n">Amount</th><th>Payment date</th><th>Status</th></tr>'+
-    pays.map(function(r){var t=tks.find(function(x){return x.id===r.ticketId;}),lb=window.__rcLabel?window.__rcLabel(r):'',pd=payDate(r);
+  h+='<div class="card"><h3>Payment history <small>collected '+rs(coll)+(dueAmt?' · due '+rs(dueAmt):'')+'</small></h3>'+(pays.length?'<div class="scroll"><table><tr>'+sh('pay','Received date')+'<th>For</th><th>Delivered date</th><th>Mode</th><th class="n">Amount</th><th>Payment date</th><th>Status</th></tr>'+
+    ord('pay',pays).map(function(r){var t=tks.find(function(x){return x.id===r.ticketId;}),lb=window.__rcLabel?window.__rcLabel(r):'',pd=payDate(r);
       return '<tr><td style="white-space:nowrap">'+(t&&t.openedDate?dt(t.openedDate):'<span class="mut">—</span>')+'</td><td>'+esc(t?t.issue:(r.ticketIssue||r.serviceType||''))+(t?'<span class="mut"> · #'+(nums.get(t.id)||'')+'</span>':'')+'</td>'+
        '<td style="white-space:nowrap">'+(r.deliveryDate?dt(r.deliveryDate):'<span class="mut">—</span>')+(r.deliveryMode?'<div class="mut">'+esc(r.deliveryMode)+'</div>':'')+'</td><td>'+esc(r.paymentMode||'')+'</td><td class="n">'+rs(r.amount)+(lb==='Part paid'?'<div style="color:#BE123C;font-size:12px;font-weight:700">'+rs(bal(r))+' due</div>':'')+'</td>'+
        '<td style="white-space:nowrap">'+(pd.d?dt(pd.d)+(pd.part?'<div class="mut">last part</div>':''):'<span class="mut">not paid</span>')+'</td><td><span class="pl '+(lb==='Paid'?'p-done':lb==='Part paid'?'p-prog':'p-open')+'">'+esc(lb)+'</span></td></tr>';}).join('')+'</table></div>':'<div class="empty">No payments recorded.</div>')+'</div>';
   h+='</div>';
-  pg.innerHTML=h;pg.scrollTop=0;ov.style.display='block';document.body.style.overflow='hidden';
-  pg.querySelector('[data-x]').focus();
+  pg.innerHTML=h;pg.scrollTop=sy;ov.style.display='block';document.body.style.overflow='hidden';
+  if(!keep)pg.querySelector('[data-x]').focus();
 }
 function close(){ov.style.display='none';document.body.style.overflow='';}
-ov.addEventListener('click',function(e){if(e.target===ov||e.target.closest('[data-x]'))close();});
+ov.addEventListener('click',function(e){var so=e.target.closest('[data-sort]');if(so){SORT[so.dataset.sort]*=-1;open(curId,true);return;}if(e.target===ov||e.target.closest('[data-x]'))close();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(ov.style.display==='block')close();sug.style.display='none';}
   if(e.key==='/'&&inp&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'&&ov.style.display!=='block'){e.preventDefault();inp.focus();}});
 

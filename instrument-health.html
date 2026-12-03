@@ -21,7 +21,7 @@
 --red:light-dark(#E11D48,#FB7185);--redSoft:light-dark(#FFF1F2,#3B1424);
 --amb:light-dark(#D97706,#FBBF24);--ambSoft:light-dark(#FFF7E6,#3A2A0D);
 --ok:light-dark(#059669,#34D399);--okSoft:light-dark(#ECFDF5,#0F2E25);
---c-temp:light-dark(#1F4E79,#7FB3E6);--c-rh:light-dark(#E46C0A,#FF9F4A);--c-co2:light-dark(#0F766E,#2DD4BF);--c-room:light-dark(#7C8796,#A3AEC2);--c-shelf:light-dark(#C2410C,#FB923C);--c-prod:light-dark(#1E1B4B,#E7E8F8);--c-cond:light-dark(#15803D,#4ADE80);--c-pres:light-dark(#2563EB,#60A5FA);
+--c-temp:light-dark(#1F4E79,#7FB3E6);--c-rh:light-dark(#E46C0A,#FF9F4A);--c-co2:light-dark(#0F766E,#2DD4BF);--c-room:light-dark(#7C8796,#A3AEC2);--c-shelf:light-dark(#C2410C,#FB923C);--c-prod:light-dark(#1E1B4B,#E7E8F8);--c-cond:light-dark(#15803D,#4ADE80);--c-pres:light-dark(#2563EB,#60A5FA);--c-dp:light-dark(#7C3AED,#C4B5FD);--c-load:light-dark(#BE123C,#FDA4AF);
 --shadow:light-dark(0 1px 2px rgba(30,27,75,.06),0 1px 2px rgba(0,0,0,.4)) , light-dark(0 8px 24px rgba(30,27,75,.07),0 8px 24px rgba(0,0,0,.25))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -167,6 +167,8 @@ const ICONS={
  incubator:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="11" cy="12" r="4.5"/><path d="M18 8v.01M18 12v.01"/>',
  bod:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 6v8"/><circle cx="12" cy="16" r="2.2"/>',
  cold:'<path d="M4 21V4a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v17M2 21h20M16.5 11v3"/><path d="M10 7v8M7.2 8.6l5.6 4.8M7.2 13.4l5.6-4.8"/>',
+ ahu:'<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="9" cy="12" r="4"/><path d="M9 8v8M5 12h8M16 9h3M16 12h3M16 15h3"/>',
+ autoclave:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="11" cy="12" r="5.5"/><path d="M8.5 12h5M19 7v.01M19 10v.01"/>',
  sensor:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/>',
  cloud:'<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
  crm:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>',
@@ -176,18 +178,22 @@ const S=(key,label,short,unit,sp,lo,hi,nz,dec,col)=>({key,label,short,unit,sp,lo
 const ROOM=()=>S('r','Room temperature (ambient)','Room','°C',25,18,30,.25,1,'var(--c-room)');
 const inst=[
  {id:'ult',name:'-80°C ULT Freezer',loc:'Biotech lab, Room 12',icon:'freezer',hue:'#0EA5E9',sensors:[S('t','Product temperature','Product','°C',-80,-86,-70,.5,1,'var(--c-temp)'),ROOM()]},
- {id:'fd',name:'Freeze Dryer (Lyophilizer)',loc:'Formulation lab · Batch LYO-118',icon:'dryer',hue:'#8B5CF6',lyo:true,sensors:[
+ {id:'fd',name:'Freeze Dryer (Lyophilizer)',loc:'Formulation lab · Batch LYO-118',icon:'dryer',hue:'#8B5CF6',lyo:true,cyc:true,sensors:[
    S('sh','Shelf temperature','Shelf','°C',null,null,null,.3,1,'var(--c-shelf)'),S('pr','Product temperature','Product','°C',null,null,null,.3,1,'var(--c-prod)'),
    S('cd','Condenser temperature','Condenser','°C',-70,null,-50,.4,1,'var(--c-cond)'),S('p','Chamber pressure (vacuum)','Pressure','mbar',.1,null,.3,.004,3,'var(--c-pres)')]},
  {id:'stab',name:'Stability Chamber',loc:'QC lab · ICH 25°C / 60% RH',icon:'chamber',hue:'#F59E0B',sensors:[S('t','Temperature','Temp','°C',25,23,27,.15,1,'var(--c-temp)'),S('h','Relative humidity','RH','% RH',60,55,65,.6,1,'var(--c-rh)')]},
  {id:'co2',name:'CO₂ Incubator',loc:'Cell culture lab',icon:'incubator',hue:'#EC4899',sensors:[S('t','Chamber temperature','Temp','°C',37,36,38,.06,1,'var(--c-temp)'),S('c','CO₂ level','CO₂','%',5,4.5,5.5,.05,2,'var(--c-co2)')]},
  {id:'bod',name:'BOD Incubator',loc:'Microbiology lab',icon:'bod',hue:'#10B981',sensors:[S('t','Incubator temperature','Incubator','°C',20,18,22,.12,1,'var(--c-temp)'),ROOM()]},
+ {id:'ahu',name:'AHU',loc:'Air handling unit · Cleanroom suite, Grade C',icon:'ahu',hue:'#14B8A6',sensors:[S('t','Room temperature','Temp','°C',21.5,18,25,.15,1,'var(--c-temp)'),S('h','Relative humidity','RH','% RH',50,30,60,.8,1,'var(--c-rh)'),Object.assign(S('dp','Room pressure (vs corridor)','ΔP','Pa',15,10,30,.5,1,'var(--c-dp)'),{fdn:true})]},
+ {id:'ac',name:'Autoclave',loc:'Steam steriliser · Microbiology lab · Cycle AC-0412',icon:'autoclave',hue:'#64748B',cyc:true,ac:true,sensors:[
+   S('ct','Chamber temperature (drain)','Chamber','°C',121.5,121,124,.15,1,'var(--c-temp)'),Object.assign(S('lt','Load probe temperature','Load','°C',121.3,121,124,.15,1,'var(--c-load)'),{fdn:true}),
+   S('p','Chamber pressure','Pressure','bar',null,null,null,.01,2,'var(--c-pres)')]},
  {id:'cold',name:'Cold Room',loc:'Store, ground floor',icon:'cold',hue:'#3B82F6',sensors:[S('pt','Product temperature','Product','°C',5,2,8,.12,1,'var(--c-prod)'),S('t','Room air temperature','Air','°C',4,2,8,.2,1,'var(--c-temp)')]}];
 const all=[];inst.forEach(o=>o.sensors.forEach(s=>{s.o=o;all.push(s)}));
 const rnd=()=>Math.random()-.5;
-all.filter(s=>!s.o.lyo).forEach(s=>{let v=s.sp;for(let i=0;i<N;i++){v+=(s.sp-v)*.2+rnd()*s.nz*1.6+(s.key==='r'?Math.sin(i/48-1)*.15:0);s.d.push(v)}});
+all.filter(s=>!s.o.cyc).forEach(s=>{let v=s.sp;for(let i=0;i<N;i++){v+=(s.sp-v)*.2+rnd()*s.nz*1.6+(s.key==='r'?Math.sin(i/48-1)*.15:0);s.d.push(v)}});
 const U=inst[0].sensors[0];for(let k=15;k>0;k--)U.d[N-k]=-80+(16-k)*1.15+rnd()*.3;U.fault=true;
-const CA=inst[5].sensors[1],CP=inst[5].sensors[0];
+const CO=inst.find(i=>i.id==='cold'),CA=CO.sensors[1],CP=CO.sensors[0];
 [5.2,7.1,8.6,9.4,9.1,8.2,6.9,5.6,4.8].forEach((t,j)=>CA.d[N-74+j]=t);[5.2,5.6,6.1,6.6,6.9,6.8,6.4,5.9,5.5].forEach((t,j)=>CP.d[N-74+j]=t);
 /* freeze-drying cycle: ideal run, 5-minute points */
 const shelfSP=h=>h<1.5?20-60*h/1.5:h<4.5?-40:h<5.5?-40+25*(h-4.5):h<LYO.pri?-15:h<LYO.pri+2?-15+20*(h-LYO.pri):25;
@@ -198,15 +204,30 @@ const full={sh:[],pr:[],cd:[],p:[]};
  cd+=((h<3?20:-72)-cd)*.15+rnd()*.5;full.cd.push(cd);
  full.p.push(h<4.3?1013*(1+rnd()*.002):h<4.7?1013*Math.pow(.1/1013,(h-4.3)/.4):(h<LYO.pri?.1:.05)*(1+rnd()*.08))}}
 let pos=18*12,endWait=0,dev=0,mult=1;
+const AN=120,AH=[20,38],AC=inst.find(i=>i.id==='ac'),[ACT,ALT,ACP]=AC.sensors;
+const acPhase=m=>m<12?'Pre-vacuum':m<20?'Heat-up':m<38?'Sterilising':m<43?'Exhaust':m<55?'Drying':'Cycle complete';
+const acFull={ct:[],lt:[],p:[]};
+{let lt=40;for(let i=0;i<AN;i++){const m=i/2;let t,pr;
+ if(m<12){const k=Math.floor(m)%4;pr=k<2?.08:1.1;t=55+m*3.5}
+ else if(m<20){pr=1.1+(2.07-1.1)*Math.min(1,(m-12)/6);t=Math.min(121.6,97+(m-12)*4.2)}
+ else if(m<38){pr=2.08;t=121.6}
+ else if(m<43){pr=2.08-(m-38)/5*1.05;t=121.6-(m-38)*4.2}
+ else if(m<55){pr=.1;t=100-(m-43)*1.3}else{pr=1.0;t=84-(m-55)*1.5}
+ t+=rnd()*.25;acFull.ct.push(t);acFull.p.push(pr+rnd()*.01);lt+=(t-.25-lt)*.45+rnd()*.1;acFull.lt.push(lt)}}
+let apos=56,aWait=0,aDev=0,aF=null;
+AC.sensors.forEach(s=>s.d=acFull[s.key].slice(0,apos+1));
+ACT.chk=ALT.chk=(v,i)=>{const m=i/2;if(m<AH[0]+.5||m>=AH[1])return'ok';if(v<121||v>124)return'alarm';return v<121.2?'warn':'ok'};
+ACT.rt=ALT.rt='121 to 124°C in hold';
+const f0=()=>ALT.d.reduce((a,v)=>a+(v>100?Math.pow(10,(v-121.1)/10)*.5:0),0);
 const FD=inst[1],[SH,PR,CD,PS]=FD.sensors;
 FD.sensors.forEach(s=>s.d=full[s.key].slice(0,pos+1));
 const span=s=>s.hi-(s.lo??0);
-const st=(s,v,i)=>{if(s.hi===null)return'ok';if(s.o.lyo&&i/12<4.8)return'ok';if(v>s.hi||(s.lo!==null&&v<s.lo))return'alarm';const m=span(s)*.15;return(v>s.hi-m||(s.lo!==null&&v<s.lo+m))?'warn':'ok'};
+const st=(s,v,i)=>{if(s.chk)return s.chk(v,i);if(s.hi===null)return'ok';if(s.o.lyo&&i/12<4.8)return'ok';if(v>s.hi||(s.lo!==null&&v<s.lo))return'alarm';const m=span(s)*.15;return(v>s.hi-m||(s.lo!==null&&v<s.lo+m))?'warn':'ok'};
 const last=s=>s.d[s.d.length-1],cur=s=>st(s,last(s),s.d.length-1);
 const worst=a=>a.includes('alarm')?'alarm':a.includes('warn')?'warn':'ok';
 const LBL={ok:'OK',warn:'Near limit',alarm:'Alarm'},COL={ok:'var(--ok)',warn:'var(--amb)',alarm:'var(--red)'};
-const fv=(s,v)=>s.unit==='mbar'?(v>=10?v.toFixed(0):v.toFixed(3))+' mbar':v.toFixed(s.dec)+(s.unit==='°C'?'°C':' '+s.unit);
-const rng=s=>s.hi===null?'recipe controlled':s.lo===null?`below ${fv(s,s.hi)}`:`${s.lo} to ${fv(s,s.hi)}`;
+const fv=(s,v)=>s.unit==='bar'?v.toFixed(2)+' bar':s.unit==='mbar'?(v>=10?v.toFixed(0):v.toFixed(3))+' mbar':v.toFixed(s.dec)+(s.unit==='°C'?'°C':' '+s.unit);
+const rng=s=>s.rt?s.rt:s.hi===null?'recipe controlled':s.lo===null?`below ${fv(s,s.hi)}`:`${s.lo} to ${fv(s,s.hi)}`;
 const clock=m=>new Date(Date.now()-m*60e3).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
 const phase=h=>h<LYO.frz?'Freezing':h<LYO.pri?'Primary drying':h<LYO.end-.1?'Secondary drying':'Cycle complete';
 const mon=o=>o.sensors.filter(s=>s.hi!==null);
@@ -238,7 +259,7 @@ function drawCombo(fig,o){
   ss.forEach(s=>{[s.lo,s.hi].forEach(v=>{g+=line(L,y(v),W-R,y(v),s.col,'6 4',.55)});
    g+=`<path d="${pth(s.d,x,y)}" fill="none" stroke="${s.col}" stroke-width="2.4" stroke-linejoin="round"/><path d="${badP(s,s.d,x,y)}" fill="none" stroke="var(--red)" stroke-width="3.4"/>`;
    const lv=last(s);g+=`<circle cx="${x(N-1)}" cy="${y(lv)}" r="4.5" fill="${s.col}" stroke="var(--panel2)" stroke-width="2"/>`;
-   if(!nr)g+=txt(W-R+8,y(s.sp)+4,s.sp+(s.unit==='°C'?'°C':s.unit==='% RH'?'%RH':'%'),s.col,'start',12,700)});
+   if(!nr)g+=txt(W-R+8,y(s.sp)+4,s.sp+(s.unit==='°C'?'°C':s.unit==='% RH'?'%RH':s.unit==='%'?'%':' '+s.unit),s.col,'start',12,700)});
   if(hv!=null&&hv<N){g+=line(x(hv),T,x(hv),H-B,'var(--mut)','3 3');ss.forEach(s=>{g+=`<circle cx="${x(hv)}" cy="${y(s.d[hv])}" r="4" fill="${s.col}"/>`});
    tipAt(fig,W,x(hv),y(Math.max(...ss.map(s=>s.d[hv]))),`<b>${clock((N-1-hv)*STEP)}</b><br>`+ss.map(s=>`${s.short}: ${fv(s,s.d[hv])}`).join('<br>'))}else tipAt(fig,W,0,0,null);
   svg.innerHTML=g;
@@ -265,25 +286,44 @@ function drawLyo(fig,o){
    tipAt(fig,W,x(hv),yT(SH.d[hv]),`<b>${(hv/12).toFixed(1)} h · ${phase(hv/12)}</b><br>`+FD.sensors.map(s=>`${s.short}: ${fv(s,s.d[hv])}`).join('<br>'))}else tipAt(fig,W,0,0,null);
   svg.innerHTML=g;
 }
-const drawFig=()=>{const f=document.querySelector('#detail .fig');if(!f)return;const o=inst.find(i=>i.id===sel);o.lyo?drawLyo(f,o):drawCombo(f,o)};
+/* steam sterilisation cycle chart: temperatures on the left axis, chamber pressure on the right axis, cycle phases */
+function drawAuto(fig,o){
+  const svg=fig.querySelector('svg'),W=fig.clientWidth,H=fig.clientHeight;if(W<80||H<80)return;
+  const nr=W<520,L=nr?36:50,R=nr?42:62,T=30,B=nr?28:46;
+  const x=i=>L+i/(AN-1)*(W-L-R),yT=v=>T+(140-v)/140*(H-T-B),yP=v=>T+(3-v)/3*(H-T-B);
+  let g=`<rect x="${x(AH[0]*2)}" y="${T}" width="${x(AH[1]*2)-x(AH[0]*2)}" height="${H-T-B}" fill="var(--ok)" opacity=".07"/>`;
+  for(let v=0;v<=140;v+=20)g+=line(L,yT(v),W-R,yT(v),'var(--line)')+txt(L-6,yT(v)+4,v,'var(--mut)','end');
+  [0,1,2,3].forEach(v=>{g+=txt(W-R+6,yP(v)+4,v+(nr?'':' bar'),'var(--c-pres)','start')});
+  [[0,12,nr?'Vac':'Pre-vacuum'],[12,20,nr?'Heat':'Heat-up'],[20,38,'Hold 121°C'],[38,43,''],[43,55,nr?'Dry':'Drying']].forEach(([a,b,t])=>{
+   g+=line(x(b*2),T-16,x(b*2),H-B,'var(--mut)','',.3)+(t?txt((x(a*2)+x(b*2))/2,T-6,t,'var(--ink)','middle',nr?10.5:12.5,700):'')});
+  for(let m=0;m<=60;m+=nr?20:10)g+=txt(x(Math.min(m*2,AN-1)),H-B+16,m+' min');
+  if(!nr)g+=txt((L+W-R)/2,H-6,'Time (minutes)','var(--mut)','middle',12,600);
+  g+=line(x(AH[0]*2),yT(121),x(AH[1]*2),yT(121),'var(--ok)','6 4',.8)+line(x(AH[0]*2),yT(124),x(AH[1]*2),yT(124),'var(--ok)','6 4',.8);
+  [[ACP,yP],[ACT,yT],[ALT,yT]].forEach(([s,y])=>{g+=`<path d="${pth(s.d,x,y)}" fill="none" stroke="${s.col}" stroke-width="${s===ALT?2.6:2.2}" stroke-linejoin="round"/>`;if(s.chk)g+=`<path d="${badP(s,s.d,x,y)}" fill="none" stroke="var(--red)" stroke-width="3.4"/>`});
+  g+=line(x(apos),T-2,x(apos),H-B,'var(--ind)','',.9,1.5)+`<circle cx="${x(apos)}" cy="${yT(last(ALT))}" r="5" fill="var(--c-load)" stroke="var(--panel2)" stroke-width="2"/>`;
+  if(hv!=null&&hv<=apos){g+=line(x(hv),T,x(hv),H-B,'var(--mut)','3 3');
+   tipAt(fig,W,x(hv),yT(ACT.d[hv]),`<b>${(hv/2).toFixed(1)} min · ${acPhase(hv/2)}</b><br>`+AC.sensors.map(s=>`${s.short}: ${fv(s,s.d[hv])}`).join('<br>'))}else tipAt(fig,W,0,0,null);
+  svg.innerHTML=g;
+}
+const drawFig=()=>{const f=document.querySelector('#detail .fig');if(!f)return;const o=inst.find(i=>i.id===sel);o.lyo?drawLyo(f,o):o.ac?drawAuto(f,o):drawCombo(f,o)};
 const ro=new ResizeObserver(drawFig);
 
 function buildDetail(){
   const o=inst.find(i=>i.id===sel);hv=null;
   $('detail').innerHTML=`<div class="dhead">${ico(o.icon,o.hue,o.hue+'22')}<div style="flex:1"><h2>${o.name}</h2><div class="mut">${o.loc}</div></div><span class="pill" id="dSt"></span></div>
-   <div class="chartbox"><div class="shead"><h3>${o.lyo?'Freeze-drying cycle · batch LYO-118':'Last 24 hours'}</h3><span class="mut" id="cSub"></span></div>
-   ${o.lyo?'<div class="bar"><i id="lyoBar"></i></div>':''}
-   <div class="fig" style="min-height:${o.lyo?440:400}px"><svg role="img" aria-label="Sensor chart"></svg><div class="tip"></div></div>
+   <div class="chartbox"><div class="shead"><h3>${o.lyo?'Freeze-drying cycle · batch LYO-118':o.ac?'Sterilisation cycle · 121°C for 18 min':'Last 24 hours'}</h3><span class="mut" id="cSub"></span></div>
+   ${o.cyc?'<div class="bar"><i id="cycBar"></i></div>':''}
+   <div class="fig" style="min-height:${o.cyc?440:400}px"><svg role="img" aria-label="Sensor chart"></svg><div class="tip"></div></div>
    <div class="legend" id="legend"></div></div>
    <div class="tiles" id="tiles"></div>`;
   const f=$('detail').querySelector('.fig');ro.disconnect();ro.observe(f);
-  f.addEventListener('pointermove',e=>{const r=f.getBoundingClientRect(),nr=r.width<520,L=o.lyo?(nr?36:50):(nr?40:50),R=o.lyo?(nr?42:62):(nr?12:76),n=o.lyo?M:N;
+  f.addEventListener('pointermove',e=>{const r=f.getBoundingClientRect(),nr=r.width<520,L=o.cyc?(nr?36:50):(nr?40:50),R=o.cyc?(nr?42:62):(nr?12:76),n=o.lyo?M:o.ac?AN:N;
    const i=Math.round((e.clientX-r.left-L)/(r.width-L-R)*(n-1));hv=i>=0&&i<n?i:null;drawFig()});
   f.addEventListener('pointerleave',()=>{hv=null;drawFig()});
 }
 function tile(s){const k=cur(s),v=last(s);
   if(s.hi===null)return`<div class="tile" style="border-left-color:${s.col}"><div class="lab">${s.label}</div><div class="big">${fv(s,v)}</div>
-   <div class="mut">${s.key==='sh'?'Set point '+shelfSP(pos/12).toFixed(0)+'°C':'Shelf − product: '+(last(SH)-v).toFixed(1)+'°C'}</div></div>`;
+   <div class="mut">${s.o.ac?acPhase(apos/2):s.key==='sh'?'Set point '+shelfSP(pos/12).toFixed(0)+'°C':'Shelf − product: '+(last(SH)-v).toFixed(1)+'°C'}</div></div>`;
   return`<div class="tile ${k==='alarm'?'alarm':''}" style="border-left-color:${k==='alarm'?'var(--red)':s.col}"><div class="lab">${s.label}</div><div class="big" style="color:${k==='ok'?'var(--ink)':COL[k]}">${fv(s,v)}</div><div class="mut">Safe ${rng(s)}</div>
    <div class="trow"><span class="pill ${k}">${LBL[k]}</span><button class="ghost" data-fault="${s.key}" ${s.fault?'disabled':''}>${s.fault?'Fault running…':'Test fault'}</button></div></div>`}
 function render(){
@@ -292,16 +332,17 @@ function render(){
   $('sum').innerHTML=`${inst.length} instruments · ${na?`<b>${na} in alarm</b>`:'0 in alarm'} · ${nt} open ticket${nt===1?'':'s'}`;
   const bad=all.filter((s,i)=>ss[i]==='alarm');
   $('finding').className='status '+(bad.length?'alarm':'ok');
-  $('finding').textContent=bad.length?`⚠ ${bad[0].o.name}: ${bad[0].label.toLowerCase()} ${fv(bad[0],last(bad[0]))}, limit ${fv(bad[0],bad[0].hi)}`+(bad.length>1?` (+${bad.length-1} more)`:''):'✓ All instruments within safe range';
+  $('finding').textContent=bad.length?`⚠ ${bad[0].o.name}: ${bad[0].label.toLowerCase()} ${fv(bad[0],last(bad[0]))}, limit ${fv(bad[0],bad[0].lo!==null&&last(bad[0])<bad[0].lo?bad[0].lo:bad[0].hi)}`+(bad.length>1?` (+${bad.length-1} more)`:''):'✓ All instruments within safe range';
   $('list').innerHTML=inst.map(o=>{const k=worst(o.sensors.map(cur));
-   return`<button class="item ${k==='alarm'?'alarm':''}" data-id="${o.id}" aria-pressed="${o.id===sel}">${ico(o.icon,o.hue,o.hue+'22')}<span class="t"><b>${o.name}</b><span class="chips">${o.lyo?`<span class="chip">${phase(pos/12)}</span>`:''}${mon(o).map(s=>`<span class="chip" style="color:${cur(s)==='ok'?'var(--mut)':COL[cur(s)]}">${fv(s,last(s))}</span>`).join('')}</span></span><span class="dot" style="background:${COL[k]}" title="${LBL[k]}"></span></button>`}).join('');
+   return`<button class="item ${k==='alarm'?'alarm':''}" data-id="${o.id}" aria-pressed="${o.id===sel}">${ico(o.icon,o.hue,o.hue+'22')}<span class="t"><b>${o.name}</b><span class="chips">${o.lyo?`<span class="chip">${phase(pos/12)}</span>`:o.ac?`<span class="chip">${acPhase(apos/2)}</span>`:''}${mon(o).map(s=>`<span class="chip" style="color:${cur(s)==='ok'?'var(--mut)':COL[cur(s)]}">${fv(s,last(s))}</span>`).join('')}</span></span><span class="dot" style="background:${COL[k]}" title="${LBL[k]}"></span></button>`}).join('');
   const o=inst.find(i=>i.id===sel),dk=worst(o.sensors.map(cur));
   $('dSt').className='pill '+dk;$('dSt').textContent=LBL[dk];
-  $('tiles').innerHTML=o.sensors.map(tile).join('');
-  if(o.lyo){const h=pos/12;$('cSub').textContent=`${phase(h)} · ${h.toFixed(1)} of ${LYO.end} h · ${Math.max(0,LYO.end-h).toFixed(1)} h left`;$('lyoBar').style.width=(h/LYO.end*100).toFixed(1)+'%'}
+  const F=f0();$('tiles').innerHTML=o.sensors.map(tile).join('')+(o.ac?`<div class="tile" style="border-left-color:${F>=15?'var(--ok)':'var(--mut)'}"><div class="lab">F0 value (load)</div><div class="big">${F.toFixed(1)} min</div><div class="mut">Target 15 min or more</div><div class="trow"><span class="pill ${F>=15?'ok':'warn'}">${F>=15?'Achieved':'Building'}</span></div></div>`:'');
+  if(o.lyo){const h=pos/12;$('cSub').textContent=`${phase(h)} · ${h.toFixed(1)} of ${LYO.end} h · ${Math.max(0,LYO.end-h).toFixed(1)} h left`;$('cycBar').style.width=(h/LYO.end*100).toFixed(1)+'%'}
+  else if(o.ac){const m=apos/2;$('cSub').textContent=`${acPhase(m)} · ${m.toFixed(0)} of 60 min`;$('cycBar').style.width=(m/60*100).toFixed(1)+'%'}
   else $('cSub').textContent='Point at the graph to read values';
   $('legend').innerHTML=o.sensors.map(s=>`<span><i class="sw" style="background:${s.col}"></i>${s.short}</span>`).join('')+
-   `<span><i class="sw dash" style="border-color:var(--mut)"></i>${o.lyo?'Limits / recipe set point':'Safe limits'}</span><span><i class="sw" style="background:var(--red)"></i>Out of range</span>`;
+   `<span><i class="sw dash" style="border-color:var(--mut)"></i>${o.lyo?'Limits / recipe set point':o.ac?'Hold limits 121–124°C':'Safe limits'}</span><span><i class="sw" style="background:var(--red)"></i>Out of range</span>`;
   drawFig();renderTickets();
   $('rep').innerHTML=all.filter(s=>s.hi!==null).map(s=>{const a=s.d,mn=Math.min(...a),mx=Math.max(...a),av=a.reduce((p,c)=>p+c,0)/a.length,oo=a.filter((v,i)=>st(s,v,i)==='alarm').length*STEP;
    return`<tr><td>${s.o.name}</td><td>${s.label}</td><td>${rng(s)}</td><td class="n">${fv(s,mn)}</td><td class="n">${fv(s,mx)}</td><td class="n">${s.unit==='mbar'?'–':fv(s,av)}</td><td class="n" style="color:${oo?'var(--red)':'inherit'};font-weight:${oo?700:400}">${oo?(oo>=60?Math.floor(oo/60)+' h ':'')+oo%60+' min':'None'}</td></tr>`}).join('');
@@ -323,12 +364,18 @@ function tickLyo(){
   SH.d.push(full.sh[pos]);PR.d.push(full.pr[pos]+(dev>20?dev*.05:0));CD.d.push(full.cd[pos]+dev);PS.d.push(full.p[pos]*(pos/12>4.8?mult:1));
   FD.sensors.forEach(check);
 }
+function tickAuto(){
+  if(apos>=AN-1){if(++aWait<5)return;apos=0;aWait=0;AC.sensors.forEach(s=>s.d=[acFull[s.key][0]]);return}
+  apos++;const fs=AC.sensors.find(s=>s.fault);if(fs)aF=fs;aDev=fs?Math.min(aDev+.8,4):aDev*.4;
+  AC.sensors.forEach(s=>{s.d.push(acFull[s.key][apos]-(s===aF?aDev:0))});
+  AC.sensors.forEach(check);
+}
 function tick(){
-  all.filter(s=>!s.o.lyo).forEach(s=>{const l=last(s);let v;
-   if(s.fault)v=Math.min(l+span(s)*.12+Math.random()*s.nz*.6,s.hi+span(s)*.9);
+  all.filter(s=>!s.o.cyc).forEach(s=>{const l=last(s);let v;
+   if(s.fault)v=s.fdn?Math.max(l-span(s)*.12-Math.random()*s.nz*.6,s.lo-span(s)*.9):Math.min(l+span(s)*.12+Math.random()*s.nz*.6,s.hi+span(s)*.9);
    else v=l+(s.sp-l)*(s.o.id==='cold'?.05:.15)+rnd()*s.nz*1.4;
    s.d.push(v);s.d.shift();check(s)});
-  tickLyo();if(hv!=null&&!inst.find(i=>i.id===sel).lyo)hv=Math.max(0,hv-1);
+  tickLyo();tickAuto();if(hv!=null&&!inst.find(i=>i.id===sel).cyc)hv=Math.max(0,hv-1);
   render();
 }
 $('flow').innerHTML=[['sensor','1. Sensors','Two or more probes per instrument: product or chamber temperature plus room temperature, humidity, CO₂ or vacuum. Fitted outside the instrument\'s own software.'],

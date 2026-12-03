@@ -31,23 +31,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta
 .fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .scroll{overflow-x:auto}
 h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.01em}
-h1{font-size:clamp(28px,3.8vw,44px);line-height:1.08;font-weight:800}
-h2{font-size:21px;font-weight:800;margin-bottom:14px}
-header.band{background:var(--deep);color:#fff;padding-bottom:30px}
-.crumb{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;color:#C7D2FE;margin-bottom:14px}
-.crumb a{color:#fff;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:6px 14px}
-.crumb a:hover{background:rgba(255,255,255,.1)}
-.live{display:inline-flex;align-items:center;gap:8px}
+h1{font-size:20px;line-height:1.2;font-weight:800}
+h2{font-size:18px;font-weight:800;margin-bottom:12px}
+header.top{background:var(--panel);border-bottom:1px solid var(--line);padding:12px max(4vw,16px)}
+.topin{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.back{color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px}
+.back:hover{border-color:var(--ind)}
+.ttl{display:flex;align-items:center;gap:12px;flex:1}
+.sum{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}.sum b{color:var(--red)}
+.theme{min-height:38px;border-radius:99px}
+.status{margin:10px 0 0;font-size:15px;font-weight:600;padding:8px 14px;border-radius:10px;display:flex;gap:8px;align-items:center}
+.status.alarm{color:var(--red);background:var(--redSoft)}.status.ok{color:var(--ok);background:var(--okSoft)}
+.main{padding-top:20px}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
 .live i{width:9px;height:9px;border-radius:50%;background:#34D399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
-.lede{max-width:66ch;margin:12px 0 0;color:#DDE3FF}
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}
-.figs div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 16px}
-.figs b{display:block;font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:800}
-.figs span{font-size:14px;color:#C7D2FE}
-.figs .hot{background:rgba(251,113,133,.18);border-color:rgba(251,113,133,.5)}
-.note{font-size:13px;color:#A5B4FC;margin-top:14px}
-.layout{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:20px;align-items:start}
+.note{font-size:12.5px;color:var(--mut);margin-top:14px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:18px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px}
 .list{display:flex;flex-direction:column;gap:10px}
 .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
@@ -65,9 +65,9 @@ header.band{background:var(--deep);color:#fff;padding-bottom:30px}
 .pill{display:inline-block;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
 .ok{color:var(--ok);background:var(--okSoft)}.warn{color:var(--amb);background:var(--ambSoft)}.alarm .pill.alarm,.pill.alarm{color:var(--red);background:var(--redSoft)}
 .mut{color:var(--mut);font-size:14px}
-.dhead{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-.dhead .ic{width:64px;height:64px;border-radius:18px}.dhead .ic svg{width:38px;height:38px}
-.dhead h2{margin:0;font-size:24px}
+.dhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.dhead .ic{width:40px;height:40px;border-radius:12px}.dhead .ic svg{width:24px;height:24px}
+.dhead h2{margin:0;font-size:19px}
 .sensor{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--panel2);margin-top:14px}
 .sensor.alarm{border-color:var(--red);background:var(--redSoft)}
 .shead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
@@ -101,58 +101,57 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .step p{margin:0;color:var(--mut);font-size:14.5px}
 details{margin-top:18px;font-size:14.5px;color:var(--mut)}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-.tile{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel2);display:flex;flex-direction:column;gap:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+.tile{border:1px solid var(--line);border-left-width:4px;border-radius:12px;padding:10px 12px;background:var(--panel2);display:flex;flex-direction:column;gap:2px}
 .tile.alarm{border-color:var(--red);background:var(--redSoft)}
-.tile .lab{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;line-height:1.3}
-.tile .gauge svg{max-width:170px}
-.trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:6px}
+.tile .lab{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;line-height:1.3;color:var(--mut)}
+.tile .mut{font-size:12.5px}
+.trow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:4px}
+.trow .ghost{min-height:30px;font-size:12.5px;padding:0 10px}
 .sw{display:inline-block;width:16px;height:4px;border-radius:2px;flex:none}.sw.dash{height:0;border-top:2px dashed;background:none}
-.big{font-size:24px;font-weight:800;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
-.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ind)}
-.chartbox{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--panel2)}
+.big{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ind)}
+.chartbox{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--panel2)}
+.more{margin-top:0}.more>summary{font-size:15px;color:var(--ink)}
+.more .flow{margin-top:14px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;margin-top:10px;color:var(--mut)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tip{white-space:normal!important;min-width:150px;line-height:1.45}
 @media(max-width:1200px){.layout{grid-template-columns:280px minmax(0,1fr)}.tickets{grid-column:1/-1}}
 @media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}.list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.item{width:250px;flex:none;scroll-snap-align:start}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.sbody{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){.sbody{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){.live i{animation:none}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>try{const t=localStorage.getItem('ih-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
-<header class="band"><div class="wrap">
-  <div class="crumb"><a href="index.html">← Back to I Love CRM</a><span>Instrument Health</span><span class="live"><i></i>Live · new reading every 3 s</span></div>
-  <h1 id="finding">Watching 6 instruments at Demo Research Lab, Chennai</h1>
-  <p class="lede">Every instrument has at least two sensors, shown on the charts lab users already know: a temperature and humidity recorder trace, and the freeze-drying cycle chart. When any sensor leaves its safe range, the lab gets a WhatsApp alert and a service ticket opens automatically.</p>
-  <div class="figs">
-    <div><b id="fOn">6</b><span>instruments online · <span id="fSn">0</span> sensors</span></div>
-    <div id="fAlBox"><b id="fAl">0</b><span>sensors in alarm</span></div>
-    <div><b id="fWa">0</b><span>near a limit</span></div>
-    <div><b id="fTk">0</b><span>open service tickets</span></div>
+<header class="top"><div class="wrap">
+  <div class="topin">
+    <a class="back" href="index.html">← I Love CRM</a>
+    <div class="ttl"><h1>Instrument Health</h1><span class="live"><i></i>Live</span></div>
+    <span class="sum" id="sum"></span>
+    <button class="ghost theme" id="theme" type="button"></button>
   </div>
-  <div class="note">Demo with simulated sensor data. Lab, rooms and engineer names are samples.</div>
+  <p class="status" id="finding"></p>
 </div></header>
 
-<section class="band"><div class="wrap layout">
+<section class="band main"><div class="wrap layout">
   <nav class="list" id="list" aria-label="Instruments"></nav>
   <div class="panel" id="detail"></div>
-  <aside class="panel tickets"><h2>Alerts and service tickets</h2><div id="tickets"></div></aside>
-</div></section>
+  <aside class="panel tickets"><h2>Alerts</h2><div id="tickets"></div></aside>
+</div>
+<div class="wrap note">Demo with simulated sensor data. Lab, rooms and engineer names are samples.</div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap panel">
-  <h2>Last 24 hours report</h2>
-  <div class="scroll"><table class="stack">
+  <details class="more"><summary>More details: 24-hour report and how it works</summary>
+  <div class="scroll" style="margin-top:10px"><table class="stack">
     <thead><tr><th>Instrument</th><th>Sensor</th><th>Safe range</th><th class="n">Min</th><th class="n">Max</th><th class="n">Average</th><th class="n">Out of range</th></tr></thead>
     <tbody id="rep"></tbody>
   </table></div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
-  <h2>How it works</h2>
   <div class="flow" id="flow"></div>
-  <details><summary>About this demo</summary><p>All readings are generated in your browser to show how the feature would work. Nothing is sent anywhere and the WhatsApp alerts are simulated. In a real setup, each instrument gets an external sensor (no connection to the instrument's own validated software), so it suits non-GMP research labs. Refreshing the page restarts the demo.</p></details>
+  <p class="mut">All readings are generated in your browser. WhatsApp alerts are simulated. In a real setup each instrument gets an external sensor, not connected to the instrument's own software.</p>
+  </details>
 </div></section>
 
 <script>
@@ -219,12 +218,6 @@ function openTicket(s,v,mins){tid++;tickets.unshift({id:'TKT-IOT-'+String(tid).p
   msg:`${s.o.name}: ${s.label.toLowerCase()} at ${fv(s,v)}, outside the safe range (${rng(s)}).`,eng:'Not assigned'})}
 openTicket(U,last(U),60);
 
-function gauge(s){
-  const v=last(s),k=cur(s),lo=s.lo??0,sp=span(s),mn=s.lo===null?(s.unit==='mbar'?0:s.hi-sp*3):lo-sp*.6,mx=s.unit==='mbar'?s.hi*1.8:s.hi+sp*.6;
-  const t=x=>Math.min(1,Math.max(0,(x-mn)/(mx-mn))),P=x=>{const a=Math.PI*(1-t(x));return[(100+78*Math.cos(a)).toFixed(1),(100-78*Math.sin(a)).toFixed(1)]};
-  const arc=(a,b,c,w,op)=>{const p=P(a),q=P(b);return`<path d="M${p[0]} ${p[1]}A78 78 0 0 1 ${q[0]} ${q[1]}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`};
-  const m=P(v);return`<svg viewBox="0 0 200 108" aria-hidden="true">${arc(mn,mx,'var(--line)',14,1)}${arc(s.lo===null?mn:lo,s.hi,'var(--ok)',14,.35)}${arc(mn,v,COL[k],5,.9)}<circle cx="${m[0]}" cy="${m[1]}" r="9" fill="${COL[k]}" stroke="var(--panel)" stroke-width="3"/></svg>`;
-}
 const pth=(a,x,y)=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
 const badP=(s,a,x,y)=>{let q='',out=false;a.forEach((v,i)=>{const pt=x(i).toFixed(1)+' '+y(v).toFixed(1),b=st(s,v,i)==='alarm';if(b)q+=out?'L'+pt:(i?'M'+x(i-1).toFixed(1)+' '+y(a[i-1]).toFixed(1)+'L':'M')+pt;out=b});return q};
 const txt=(x,y,t,c='var(--mut)',an='middle',fs=11.5,fw=400)=>`<text x="${x}" y="${y}" text-anchor="${an}" font-size="${fs}" font-weight="${fw}" fill="${c}">${t}</text>`;
@@ -277,48 +270,50 @@ const ro=new ResizeObserver(drawFig);
 
 function buildDetail(){
   const o=inst.find(i=>i.id===sel);hv=null;
-  $('detail').innerHTML=`<div class="dhead">${ico(o.icon,o.hue,o.hue+'22')}<div style="flex:1"><h2>${o.name}</h2><div class="mut">${o.loc} · ${o.sensors.length} sensors</div></div><span class="pill" id="dSt"></span></div>
-   <div class="tiles" id="tiles"></div>
-   <div class="chartbox"><div class="shead"><h3>${o.lyo?'Freeze-drying cycle · batch LYO-118':o.sensors.map(s=>s.short==='Temp'?'Temperature':s.label).join(' and ')+' · last 24 hours'}</h3><span class="mut" id="cSub"></span></div>
-   <div class="fig" style="min-height:${o.lyo?380:320}px"><svg role="img" aria-label="Sensor chart"></svg><div class="tip"></div></div>
-   <div class="legend" id="legend"></div></div>`;
+  $('detail').innerHTML=`<div class="dhead">${ico(o.icon,o.hue,o.hue+'22')}<div style="flex:1"><h2>${o.name}</h2><div class="mut">${o.loc}</div></div><span class="pill" id="dSt"></span></div>
+   <div class="chartbox"><div class="shead"><h3>${o.lyo?'Freeze-drying cycle · batch LYO-118':'Last 24 hours'}</h3><span class="mut" id="cSub"></span></div>
+   ${o.lyo?'<div class="bar"><i id="lyoBar"></i></div>':''}
+   <div class="fig" style="min-height:${o.lyo?440:400}px"><svg role="img" aria-label="Sensor chart"></svg><div class="tip"></div></div>
+   <div class="legend" id="legend"></div></div>
+   <div class="tiles" id="tiles"></div>`;
   const f=$('detail').querySelector('.fig');ro.disconnect();ro.observe(f);
   f.addEventListener('pointermove',e=>{const r=f.getBoundingClientRect(),nr=r.width<520,L=o.lyo?(nr?36:50):(nr?40:50),R=o.lyo?(nr?42:62):(nr?12:76),n=o.lyo?M:N;
    const i=Math.round((e.clientX-r.left-L)/(r.width-L-R)*(n-1));hv=i>=0&&i<n?i:null;drawFig()});
   f.addEventListener('pointerleave',()=>{hv=null;drawFig()});
 }
 function tile(s){const k=cur(s),v=last(s);
-  if(s.hi===null)return`<div class="tile"><div class="lab"><i class="sw" style="background:${s.col}"></i>${s.label}</div><div class="big">${fv(s,v)}</div>
-   <div class="mut">${s.key==='sh'?'Recipe set point '+shelfSP(pos/12).toFixed(0)+'°C':'Shelf − product: '+(last(SH)-v).toFixed(1)+'°C'}</div></div>`;
-  return`<div class="tile ${k==='alarm'?'alarm':''}"><div class="lab"><i class="sw" style="background:${s.col}"></i>${s.label}</div><div class="gauge">${gauge(s)}</div>
-   <div class="big" style="text-align:center;margin-top:-4px">${fv(s,v)}</div><div class="mut" style="text-align:center">Safe ${rng(s)}</div>
+  if(s.hi===null)return`<div class="tile" style="border-left-color:${s.col}"><div class="lab">${s.label}</div><div class="big">${fv(s,v)}</div>
+   <div class="mut">${s.key==='sh'?'Set point '+shelfSP(pos/12).toFixed(0)+'°C':'Shelf − product: '+(last(SH)-v).toFixed(1)+'°C'}</div></div>`;
+  return`<div class="tile ${k==='alarm'?'alarm':''}" style="border-left-color:${k==='alarm'?'var(--red)':s.col}"><div class="lab">${s.label}</div><div class="big" style="color:${k==='ok'?'var(--ink)':COL[k]}">${fv(s,v)}</div><div class="mut">Safe ${rng(s)}</div>
    <div class="trow"><span class="pill ${k}">${LBL[k]}</span><button class="ghost" data-fault="${s.key}" ${s.fault?'disabled':''}>${s.fault?'Fault running…':'Test fault'}</button></div></div>`}
 function render(){
   const ss=all.map(cur);
-  $('fSn').textContent=all.length;$('fAl').textContent=ss.filter(k=>k==='alarm').length;$('fWa').textContent=ss.filter(k=>k==='warn').length;
-  $('fTk').textContent=tickets.filter(t=>t.open).length;$('fAlBox').className=ss.includes('alarm')?'hot':'';
+  const na=ss.filter(k=>k==='alarm').length,nt=tickets.filter(t=>t.open).length;
+  $('sum').innerHTML=`${inst.length} instruments · ${na?`<b>${na} in alarm</b>`:'0 in alarm'} · ${nt} open ticket${nt===1?'':'s'}`;
   const bad=all.filter((s,i)=>ss[i]==='alarm');
-  $('finding').textContent=bad.length?`${bad[0].o.name} needs attention: ${bad[0].label.toLowerCase()} ${fv(bad[0],last(bad[0]))}, limit ${fv(bad[0],bad[0].hi)}`+(bad.length>1?` (+${bad.length-1} more)`:''):'All 6 instruments are within their safe range';
+  $('finding').className='status '+(bad.length?'alarm':'ok');
+  $('finding').textContent=bad.length?`⚠ ${bad[0].o.name}: ${bad[0].label.toLowerCase()} ${fv(bad[0],last(bad[0]))}, limit ${fv(bad[0],bad[0].hi)}`+(bad.length>1?` (+${bad.length-1} more)`:''):'✓ All instruments within safe range';
   $('list').innerHTML=inst.map(o=>{const k=worst(o.sensors.map(cur));
    return`<button class="item ${k==='alarm'?'alarm':''}" data-id="${o.id}" aria-pressed="${o.id===sel}">${ico(o.icon,o.hue,o.hue+'22')}<span class="t"><b>${o.name}</b><span class="chips">${o.lyo?`<span class="chip">${phase(pos/12)}</span>`:''}${mon(o).map(s=>`<span class="chip" style="color:${cur(s)==='ok'?'var(--mut)':COL[cur(s)]}">${fv(s,last(s))}</span>`).join('')}</span></span><span class="dot" style="background:${COL[k]}" title="${LBL[k]}"></span></button>`}).join('');
   const o=inst.find(i=>i.id===sel),dk=worst(o.sensors.map(cur));
   $('dSt').className='pill '+dk;$('dSt').textContent=LBL[dk];
-  let tl='';if(o.lyo){const h=pos/12;tl=`<div class="tile"><div class="lab">Batch progress</div><div class="big">${phase(h)}</div><div class="mut">${h.toFixed(1)} h of ${LYO.end} h · about ${Math.max(0,LYO.end-h).toFixed(1)} h left</div><div class="bar"><i style="width:${(h/LYO.end*100).toFixed(1)}%"></i></div></div>`}
-  $('tiles').innerHTML=tl+o.sensors.map(tile).join('');
-  $('cSub').textContent=o.lyo?'Point at the graph to read values':'Dashed lines = tolerance limits';
-  $('legend').innerHTML=o.sensors.map(s=>`<span><i class="sw" style="background:${s.col}"></i>${s.label} <b>${fv(s,last(s))}</b></span>`).join('')+
-   (o.lyo?`<span><i class="sw dash" style="border-color:var(--c-shelf)"></i>Recipe shelf set point</span><span><i class="sw dash" style="border-color:var(--mut)"></i>Limits: condenser −50°C, pressure 0.3 mbar</span>`:'')+`<span><i class="sw" style="background:var(--red)"></i>Out of range</span>`;
+  $('tiles').innerHTML=o.sensors.map(tile).join('');
+  if(o.lyo){const h=pos/12;$('cSub').textContent=`${phase(h)} · ${h.toFixed(1)} of ${LYO.end} h · ${Math.max(0,LYO.end-h).toFixed(1)} h left`;$('lyoBar').style.width=(h/LYO.end*100).toFixed(1)+'%'}
+  else $('cSub').textContent='Point at the graph to read values';
+  $('legend').innerHTML=o.sensors.map(s=>`<span><i class="sw" style="background:${s.col}"></i>${s.short}</span>`).join('')+
+   `<span><i class="sw dash" style="border-color:var(--mut)"></i>${o.lyo?'Limits / recipe set point':'Safe limits'}</span><span><i class="sw" style="background:var(--red)"></i>Out of range</span>`;
   drawFig();renderTickets();
   $('rep').innerHTML=all.filter(s=>s.hi!==null).map(s=>{const a=s.d,mn=Math.min(...a),mx=Math.max(...a),av=a.reduce((p,c)=>p+c,0)/a.length,oo=a.filter((v,i)=>st(s,v,i)==='alarm').length*STEP;
    return`<tr><td>${s.o.name}</td><td>${s.label}</td><td>${rng(s)}</td><td class="n">${fv(s,mn)}</td><td class="n">${fv(s,mx)}</td><td class="n">${s.unit==='mbar'?'–':fv(s,av)}</td><td class="n" style="color:${oo?'var(--red)':'inherit'};font-weight:${oo?700:400}">${oo?(oo>=60?Math.floor(oo/60)+' h ':'')+oo%60+' min':'None'}</td></tr>`}).join('');
 }
 function renderTickets(){
   const sig=JSON.stringify(tickets);if(sig===tSig)return;tSig=sig;
-  $('tickets').innerHTML=tickets.map((t,i)=>{const o=inst.find(x=>x.id===t.inst);return`<div class="tk ${t.open?'open':''}">
-   <h3><span>${t.id}</span><span class="pill ${t.open?'alarm':'ok'}">${t.open?'Open':'Resolved'}</span></h3>
-   <p>${t.msg}</p><p class="mut">Opened ${t.at} · ${o.loc}</p><p class="wa">✓ WhatsApp alert sent to lab in-charge (simulated)</p>
-   ${t.open?`<div class="row"><select data-eng="${i}" aria-label="Assign engineer">${ENG.map(e=>`<option${e===t.eng?' selected':''}>${e}</option>`).join('')}</select><button class="btn" data-res="${i}">Mark resolved</button></div>`
-   :`<p class="mut">${t.note||`Resolved by ${t.eng} at ${t.closed}.`}</p>`}</div>`}).join('');
+  const card=(t,i)=>t.open?`<div class="tk open"><h3><span>${t.id}</span><span class="pill alarm">Open</span></h3>
+   <p>${t.msg}</p><p class="mut">${t.at} · WhatsApp alert sent (simulated)</p>
+   <div class="row"><select data-eng="${i}" aria-label="Assign engineer">${ENG.map(e=>`<option${e===t.eng?' selected':''}>${e}</option>`).join('')}</select><button class="btn" data-res="${i}">Mark resolved</button></div></div>`
+   :`<div class="tk"><h3><span>${t.id}</span><span class="pill ok">Resolved</span></h3><p>${t.msg}</p><p class="mut">${t.note||`Resolved by ${t.eng} at ${t.closed}.`}</p></div>`;
+  const op=tickets.map((t,i)=>t.open?card(t,i):'').join(''),rs=tickets.map((t,i)=>t.open?'':card(t,i)).join(''),nr=tickets.filter(t=>!t.open).length;
+  $('tickets').innerHTML=(op||'<p class="mut">No open alerts.</p>')+(nr?`<details><summary>Resolved (${nr})</summary>${rs}</details>`:'');
 }
 function check(s){const i=s.d.length-1;if(st(s,last(s),i)==='alarm'&&!tickets.some(t=>t.open&&t.inst===s.o.id&&t.sk===s.key))openTicket(s,last(s))}
 function tickLyo(){
@@ -347,6 +342,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.res){const t=tickets[+b.dataset.res];t.open=false;t.closed=clock(0);if(t.eng==='Not assigned')t.eng='lab staff';
    const s=all.find(x=>x.o.id===t.inst&&x.key===t.sk);if(s)s.fault=false;render()}});
 document.addEventListener('change',e=>{const s=e.target.closest('select[data-eng]');if(s){tickets[+s.dataset.eng].eng=s.value;tSig=JSON.stringify(tickets)}});
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const setThemeBtn=()=>{$('theme').textContent=isDark()?'☀ Light mode':'☾ Dark mode'};
+$('theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('ih-theme',t)}catch(e){}setThemeBtn();tSig='';render()});
+setThemeBtn();
 buildDetail();render();setInterval(tick,3000);
 }
 </script>

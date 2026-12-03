@@ -149,6 +149,10 @@ h3.sub{font-size:15px;margin:18px 0 6px}.how{margin-top:16px}.how .flow{margin-t
 dialog#more::backdrop{background:rgba(10,10,30,.55)}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.mhead h2{margin:0}
 @media(max-width:600px){.status{flex-wrap:wrap}.demo{order:3}}
+.sig{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:13.5px}
+.sigv{display:flex;flex-wrap:wrap;gap:6px 18px;flex:1}.sg{display:inline-flex;align-items:center;gap:6px;color:var(--mut)}.sg b{color:var(--ink)}.sg .dot{width:8px;height:8px}
+.sim{display:inline-flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}.sim select{min-height:34px;font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:0 8px}
+.cause{display:flex;flex-direction:column;gap:3px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--ambSoft);font-size:13.5px}.cause b{color:var(--ink)}.cause>b{color:var(--amb)}
 .tip{white-space:normal!important;min-width:150px;line-height:1.45}
 @media(max-width:1200px){.layout{grid-template-columns:280px minmax(0,1fr)}.tickets{grid-column:1/-1}}
 @media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}.list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.item{width:250px;flex:none;scroll-snap-align:start}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -208,6 +212,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <thead><tr><th>Sensor</th><th>Safe range</th><th class="n">Now</th><th class="n">Min</th><th class="n">Max</th><th class="n">Average</th><th class="n">Out of range</th></tr></thead>
     <tbody id="rep"></tbody>
   </table></div>
+  <div id="dxBox"><h3 class="sub">Likely causes and what to check</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Cause</th><th>Confidence</th><th>Why</th><th>What to check</th><th>Spares to carry</th></tr></thead><tbody id="dx"></tbody></table></div></div>
   <h3 class="sub">Alert history</h3>
   <div class="scroll"><table class="stack">
     <thead><tr><th>Ticket</th><th>Status</th><th>Opened</th><th>Details</th></tr></thead>
@@ -240,8 +246,8 @@ const ico=(k,c,bg)=>`<span class="ic" style="color:${c};background:${bg}"><svg v
 const S=(key,label,short,unit,sp,lo,hi,nz,dec,col)=>({key,label,short,unit,sp,lo,hi,nz,dec,col,fault:false,d:[]});
 const ROOM=()=>S('r','Room temperature (ambient)','Room','°C',25,18,30,.25,1,'var(--c-room)');
 const inst=[
- {id:'cold',name:'Cold Room',loc:'Store, ground floor',icon:'cold',hue:'#3B82F6',sensors:[S('pt','Product temperature','Product','°C',5,2,8,.12,1,'var(--c-prod)'),S('t','Room air temperature','Air','°C',4,2,8,.2,1,'var(--c-temp)')]},
- {id:'ult',name:'-80°C ULT Freezer',loc:'Biotech lab, Room 12',icon:'freezer',hue:'#0EA5E9',sensors:[S('t','Product temperature','Product','°C',-80,-86,-70,.5,1,'var(--c-temp)'),ROOM()]},
+ {id:'cold',ref:true,name:'Cold Room',loc:'Store, ground floor',icon:'cold',hue:'#3B82F6',sensors:[S('pt','Product temperature','Product','°C',5,2,8,.12,1,'var(--c-prod)'),S('t','Room air temperature','Air','°C',4,2,8,.2,1,'var(--c-temp)')]},
+ {id:'ult',ref:true,name:'-80°C ULT Freezer',loc:'Biotech lab, Room 12',icon:'freezer',hue:'#0EA5E9',sensors:[S('t','Product temperature','Product','°C',-80,-86,-70,.5,1,'var(--c-temp)'),ROOM()]},
  {id:'fd',name:'Freeze Dryer (Lyophilizer)',loc:'Formulation lab · Batch LYO-118',icon:'dryer',hue:'#8B5CF6',lyo:true,cyc:true,sensors:[
    S('sh','Shelf temperature','Shelf','°C',null,null,null,.3,1,'var(--c-shelf)'),S('pr','Product temperature','Product','°C',null,null,null,.3,1,'var(--c-prod)'),
    S('cd','Condenser temperature','Condenser','°C',-70,null,-50,.4,1,'var(--c-cond)'),S('p','Chamber pressure (vacuum)','Pressure','mbar',.1,null,.3,.004,3,'var(--c-pres)')]},
@@ -255,7 +261,30 @@ const inst=[
 const all=[];inst.forEach(o=>o.sensors.forEach(s=>{s.o=o;all.push(s)}));
 const rnd=()=>Math.random()-.5;
 all.filter(s=>!s.o.cyc).forEach(s=>{let v=s.sp;for(let i=0;i<N;i++){v+=(s.sp-v)*.2+rnd()*s.nz*1.6+(s.key==='r'?Math.sin(i/48-1)*.15:0);s.d.push(v)}});
-const U=inst.find(i=>i.id==='ult').sensors[0];for(let k=15;k>0;k--)U.d[N-k]=-80+(16-k)*1.15+rnd()*.3;U.fault=true;
+/* refrigerated units: extra signals (mains, door switch, compressor current) and fault patterns */
+const FAULTS={door:'Door left open',power:'Power failure',olp:'Compressor OLP trip',fan:'Condenser fan sticking',gas:'Gas leak (low refrigerant)',sensor:'Sensor blocked or misplaced'};
+let cyc=0;
+inst.filter(o=>o.ref).forEach(o=>{o.io={mains:true,door:false,comp:'cycle',amp:6};o.fm=null;o.ft=0});
+function stepIO(o){const io=o.io,m=o.fm;o.ft=m?o.ft+1:0;io.mains=m!=='power';io.door=m==='door';
+  io.comp=m==='power'?'off':m==='olp'?(o.ft%6<4?'trip':'restart'):(m==='fan'||m==='gas'||m==='door')?'nonstop':'cycle';
+  io.amp=io.comp==='off'||io.comp==='trip'?0:io.comp==='restart'?9.5+Math.random():io.comp==='nonstop'?(m==='gas'?5.1:m==='fan'?7.9:6.8)+rnd()*.4:(cyc%4<2?6.1+rnd()*.3:0)}
+function nextRef(o,s){const l=last(s),k=o.id==='ult'?3.5:1.6,m=o.fm,prod=s===o.sensors[0],air=o.id==='cold'&&!prod,cap=Math.min(s.hi+span(s)*1.6,24);let d;
+  if(s.key==='r'||!m||(m==='sensor'&&!prod))return l+(s.sp-l)*.12+rnd()*s.nz*1.4;
+  if(m==='sensor')return Math.random()<.55?s.hi+span(s)*(.2+Math.random()*.5):s.sp+rnd()*s.nz*3;
+  if(m==='door')d=air?1.1:.3;else if(m==='power')d=air?.5:.35;else if(m==='olp')d=o.io.comp==='trip'?(air?.5:.4):(air?-.45:-.3);
+  else if(m==='fan')d=o.ft%3===0?-.2:(air?.4:.32);else d=air?.18:.15;
+  return Math.min(l+d*k+rnd()*s.nz*.5,cap)}
+function stepRef(o){stepIO(o);o.sensors.forEach(s=>{s.d.push(nextRef(o,s));s.d.shift();check(s)})}
+function diag(o){if(!o.ref)return[];const io=o.io,P=o.sensors[0],air=o.id==='cold'?o.sensors[1]:null,d=P.d.slice(-7),df=d.slice(1).map((v,i)=>v-d[i]),up=df.filter(x=>x>0).length,dn=df.length-up,R=[];
+  const C=(c,lvl,why,chk,sp)=>R.push({c,lvl,why,chk,sp});
+  if(!io.mains)C('Power failure','High','Mains input is OFF and the compressor has stopped; all temperatures rising together.','MCB or main switch, stabiliser or UPS, incoming voltage. Move product if power will be off for long.','None usually');
+  if(io.door)C('Door left open','High',`Door switch shows OPEN; ${air?'air':'cabinet'} temperature rising fast while the compressor runs hard.`,'Close the door, check latch, gasket and door-frame heater.','Door gasket if torn');
+  if(io.mains&&(io.comp==='trip'||io.comp==='restart'))C('Compressor OLP trip','High','Mains is ON but compressor current falls to 0 A and it keeps restarting; temperature saw-tooths upward.','Voltage at compressor terminals, dirty condenser, OLP, relay and start capacitor.','OLP, relay, start capacitor');
+  if(io.mains&&!io.door&&io.comp==='nonstop'){if(up&&dn>=2){C('Condenser fan sticking','High','Compressor runs non-stop at high current and temperature goes up and down as the fan stops and starts.','Fan motor, blade and bearing, fan capacitor, wiring.','Fan motor, fan capacitor');C('Gas leak (low refrigerant)','Low','Also causes non-stop running, but the up-and-down pattern points to the fan.','Check after the fan is fixed.','')}
+   else{C('Gas leak (low refrigerant)','High','Compressor runs non-stop at lower than normal current and temperature creeps up steadily.','Suction pressure, oil marks at joints, frost pattern on evaporator.','Refrigerant, brazing kit, filter drier');C('Dirty condenser or weak fan','Medium','Also causes non-stop running.','Clean condenser, check fan speed.','')}}
+  if(io.mains&&!io.door&&io.comp==='cycle'&&o.fm==='sensor')C('Sensor blocked or misplaced','High',air?`Product probe jumps while room air (${fv(air,last(air))}), power, door and compressor are all normal.`:'Probe reading jumps while power, door and compressor are all normal.','Probe position and airflow, cable and connector; compare with a reference thermometer.','Spare probe');
+  return R}
+const U=inst.find(i=>i.id==='ult').sensors[0];
 const CO=inst.find(i=>i.id==='cold'),CA=CO.sensors[1],CP=CO.sensors[0];
 [5.2,7.1,8.6,9.4,9.1,8.2,6.9,5.6,4.8].forEach((t,j)=>CA.d[N-74+j]=t);[5.2,5.6,6.1,6.6,6.9,6.8,6.4,5.9,5.5].forEach((t,j)=>CP.d[N-74+j]=t);
 /* freeze-drying cycle: ideal run, 5-minute points */
@@ -300,6 +329,7 @@ const tickets=[
  {id:'TKT-IOT-0010',inst:'fd',sk:'p',open:false,at:clock(650),msg:'Previous batch LYO-117: chamber pressure rose to 0.450 mbar in primary drying, above the 0.300 mbar limit.',note:'Door gasket cleaned by Karthik (field engineer). Vacuum back to normal.'}];
 function openTicket(s,v,mins){tid++;tickets.unshift({id:'TKT-IOT-'+String(tid).padStart(4,'0'),inst:s.o.id,sk:s.key,open:true,at:clock(mins||0),
   msg:`${s.o.name}: ${s.label.toLowerCase()} at ${fv(s,v)}, outside the safe range (${rng(s)}).`,eng:'Not assigned'})}
+{const O=inst.find(i=>i.id==='ult'),P=O.sensors[0];O.fm='olp';P.d=P.d.slice(0,N-30);for(let k=0;k<30;k++){stepIO(O);P.d.push(nextRef(O,P))}}
 openTicket(U,last(U),60);
 
 const pth=(a,x,y)=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
@@ -374,6 +404,7 @@ const ro=new ResizeObserver(drawFig);
 function buildDetail(){
   const o=inst.find(i=>i.id===sel);hv=null;
   $('detail').innerHTML=`<div class="dhead">${ico(o.icon,o.hue,o.hue+'22')}<div style="flex:1"><h2>${o.name}</h2><div class="mut">${o.loc}</div></div><span class="pill" id="dSt"></span></div>
+   ${o.ref?`<div class="sig"><span id="sigv" class="sigv"></span><label class="sim">Simulate a fault <select data-sim aria-label="Simulate a fault"><option value="">None</option>${Object.entries(FAULTS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div>`:''}
    <div class="chartbox"><div class="shead"><h3>${o.lyo?'Freeze-drying cycle · batch LYO-118':o.ac?'Sterilisation cycle · 121°C for 18 min':'Last 24 hours'}</h3><span class="mut" id="cSub"></span></div>
    ${o.cyc?'<div class="bar"><i id="cycBar"></i></div>':''}
    <div class="fig big-fig"><svg role="img" aria-label="Sensor chart"></svg><div class="tip"></div></div>
@@ -389,7 +420,7 @@ function tile(s){const k=cur(s),v=last(s);
    <div class="mut">${s.o.ac?acPhase(apos/2):s.key==='sh'?'Set point '+shelfSP(pos/12).toFixed(0)+'°C':'Shelf − product: '+(last(SH)-v).toFixed(1)+'°C'}</div></div>`;
   return`<div class="tile ${k==='alarm'?'alarm':''}" style="border-left-color:${k==='alarm'?'var(--red)':s.col}"><div class="lab">${s.label}</div>
    <div class="vrow"><span class="big" style="color:${k==='ok'?'var(--ink)':COL[k]}">${fv(s,v)}</span><span class="pill ${k}">${LBL[k]}</span></div>
-   <div class="trow"><span class="mut">Safe ${rng(s)}</span><button class="ghost" data-fault="${s.key}" ${s.fault?'disabled':''}>${s.fault?'Fault on…':'Test fault'}</button></div></div>`}
+   <div class="trow"><span class="mut">Safe ${rng(s)}</span>${s.o.ref?'':`<button class="ghost" data-fault="${s.key}" ${s.fault?'disabled':''}>${s.fault?'Fault on…':'Test fault'}</button>`}</div></div>`}
 function render(){
   const ss=all.map(cur);
   const na=ss.filter(k=>k==='alarm').length,nt=tickets.filter(t=>t.open).length;
@@ -401,6 +432,11 @@ function render(){
    return`<button class="item ${k==='alarm'?'alarm':''}" data-id="${o.id}" aria-pressed="${o.id===sel}">${ico(o.icon,o.hue,o.hue+'22')}<span class="t"><b>${o.name}</b><span class="chips">${o.lyo?`<span class="chip">${phase(pos/12)}</span>`:o.ac?`<span class="chip">${acPhase(apos/2)}</span>`:''}${mon(o).map(s=>`<span class="chip" style="color:${cur(s)==='ok'?'var(--mut)':COL[cur(s)]}">${fv(s,last(s))}</span>`).join('')}</span></span><span class="dot" style="background:${COL[k]}" title="${LBL[k]}"></span></button>`}).join('');
   const o=inst.find(i=>i.id===sel),dk=worst(o.sensors.map(cur));
   $('dSt').className='pill '+dk;$('dSt').textContent=LBL[dk];
+  if(o.ref){const io=o.io,cl={cycle:['ok','Cycling normally'],nonstop:['warn','Running non-stop'],off:['alarm','Off'],trip:['alarm','Tripped (0 A)'],restart:['warn','Restarting']}[io.comp];
+   const sv=document.querySelector('select[data-sim]');if(sv&&document.activeElement!==sv)sv.value=o.fm||'';
+   $('sigv').innerHTML=`<span class="sg"><i class="dot" style="background:${io.mains?'var(--ok)':'var(--red)'}"></i>Mains <b>${io.mains?'ON':'OFF'}</b></span>
+    <span class="sg"><i class="dot" style="background:${io.door?'var(--red)':'var(--ok)'}"></i>Door <b>${io.door?'OPEN':'Closed'}</b></span>
+    <span class="sg"><i class="dot" style="background:${COL[cl[0]]}"></i>Compressor <b>${cl[1]}</b> · ${io.amp.toFixed(1)} A</span>`}
   const F=f0();$('tiles').innerHTML=o.sensors.map(tile).join('')+(o.ac?`<div class="tile" style="border-left-color:${F>=15?'var(--ok)':'var(--mut)'}"><div class="lab">F0 value (load)</div><div class="vrow"><span class="big">${F.toFixed(1)} min</span><span class="pill ${F>=15?'ok':'warn'}">${F>=15?'Achieved':'Building'}</span></div><div class="mut">Target 15 min or more</div></div>`:'');
   if(o.lyo){const h=pos/12;$('cSub').textContent=`${phase(h)} · ${h.toFixed(1)} of ${LYO.end} h · ${Math.max(0,LYO.end-h).toFixed(1)} h left`;$('cycBar').style.width=(h/LYO.end*100).toFixed(1)+'%'}
   else if(o.ac){const m=apos/2;$('cSub').textContent=`${acPhase(m)} · ${m.toFixed(0)} of 60 min`;$('cycBar').style.width=(m/60*100).toFixed(1)+'%'}
@@ -416,24 +452,26 @@ function renderMore(){
   const dur=m=>{m=Math.round(m);return m?(m>=60?Math.floor(m/60)+' h ':'')+m%60+' min':'None'};
   $('rep').innerHTML=o.sensors.map(s=>{const a=s.d,mn=Math.min(...a),mx=Math.max(...a),av=a.reduce((p,c)=>p+c,0)/a.length,lim=s.hi!==null,oo=lim?a.filter((v,i)=>st(s,v,i)==='alarm').length*stp:0;
    return`<tr><td><i class="sw" style="background:${s.col};margin-right:8px"></i>${s.label}</td><td>${rng(s)}</td><td class="n">${fv(s,last(s))}</td><td class="n">${fv(s,mn)}</td><td class="n">${fv(s,mx)}</td><td class="n">${s.unit==='mbar'||o.cyc?'–':fv(s,av)}</td><td class="n" style="color:${oo?'var(--red)':'inherit'};font-weight:${oo?700:400}">${lim?dur(oo):'–'}</td></tr>`}).join('');
+  $('dxBox').hidden=!o.ref;if(o.ref){const dg=diag(o);$('dx').innerHTML=dg.length?dg.map(d=>`<tr><td><b>${d.c}</b></td><td><span class="pill ${d.lvl==='High'?'alarm':d.lvl==='Medium'?'warn':'ok'}">${d.lvl}</span></td><td>${d.why}</td><td>${d.chk}</td><td>${d.sp||'–'}</td></tr>`).join(''):`<tr><td colspan="5" class="mut">No fault seen. Mains, door and compressor are normal. Watched for: ${Object.values(FAULTS).join(', ')}.</td></tr>`}
   const h=tickets.filter(t=>t.inst===sel);
-  $('hist').innerHTML=h.length?h.map(t=>`<tr><td>${t.id}</td><td><span class="pill ${t.open?'alarm':'ok'}">${t.open?'Open':'Resolved'}</span></td><td>${t.at}</td><td>${t.msg}${t.open?'':`<div class="mut">${t.note||`Resolved by ${t.eng} at ${t.closed}.`}</div>`}</td></tr>`).join(''):'<tr><td colspan="4" class="mut">No alerts for this instrument.</td></tr>';
+  $('hist').innerHTML=h.length?h.map(t=>`<tr><td>${t.id}</td><td><span class="pill ${t.open?'alarm':'ok'}">${t.open?'Open':'Resolved'}</span></td><td>${t.at}</td><td>${t.msg}${t.cause?`<div><b>Cause:</b> ${t.cause}</div>`:''}${t.open?'':`<div class="mut">${t.note||`Resolved by ${t.eng} at ${t.closed}.`}</div>`}</td></tr>`).join(''):'<tr><td colspan="4" class="mut">No alerts for this instrument.</td></tr>';
 }
 function renderTickets(){
   const back=t=>{const x=all.find(z=>z.o.id===t.inst&&z.key===t.sk);return x&&cur(x)==='ok'};
-  const sig=JSON.stringify(tickets)+sel+tickets.map(back).join();if(sig===tSig)return;tSig=sig;
+  const sig=JSON.stringify(tickets)+sel+tickets.map(back).join()+JSON.stringify(inst.filter(o=>o.ref).map(o=>(diag(o)[0]||{}).c));if(sig===tSig)return;tSig=sig;
   const o=inst.find(i=>i.id===sel);$('tkHead').textContent='Alerts · '+o.name;
   const card=(t,i)=>t.open?`<div class="tk open"><h3><span>${t.id}</span><span class="pill alarm">Open</span></h3>
-   <p>${t.msg}</p><p class="mut">${t.at} · WhatsApp alert sent (simulated)</p>${back(t)?'<p class="wa">Reading is back in safe range. Check and close the ticket.</p>':''}
+   <p>${t.msg}</p><p class="mut">${t.at} · WhatsApp alert sent (simulated)</p>${(()=>{const o=inst.find(x=>x.id===t.inst),dg=diag(o);return o.ref&&dg[0]?`<div class="cause"><b>Likely cause: ${dg[0].c}</b><span>${dg[0].why}</span><span><b>Check:</b> ${dg[0].chk}</span>${dg[0].sp&&dg[0].sp!=='None usually'?`<span><b>Carry:</b> ${dg[0].sp}</span>`:''}</div>`:o.ref?'<p class="mut">Working out the cause from power, door and compressor signals…</p>':''})()}${back(t)?'<p class="wa">Reading is back in safe range. Check and close the ticket.</p>':''}
    <div class="row"><select data-eng="${i}" aria-label="Assign engineer">${ENG.map(e=>`<option${e===t.eng?' selected':''}>${e}</option>`).join('')}</select><button class="btn" data-res="${i}">Mark resolved</button></div></div>`
-   :`<div class="tk"><h3><span>${t.id}</span><span class="pill ok">Resolved</span></h3><p>${t.msg}</p><p class="mut">${t.note||`Resolved by ${t.eng} at ${t.closed}.`}</p></div>`;
+   :`<div class="tk"><h3><span>${t.id}</span><span class="pill ok">Resolved</span></h3><p>${t.msg}</p>${t.cause?`<p><b>Cause:</b> ${t.cause}</p>`:''}<p class="mut">${t.note||`Resolved by ${t.eng} at ${t.closed}.`}</p></div>`;
   const mine=tickets.map((t,i)=>[t,i]).filter(([t])=>t.inst===sel);
   const op=mine.filter(([t])=>t.open).map(([t,i])=>card(t,i)).join(''),rs=mine.filter(([t])=>!t.open).map(([t,i])=>card(t,i)).join(''),nr=mine.filter(([t])=>!t.open).length;
   const other=inst.filter(x=>x.id!==sel).map(x=>[x,tickets.filter(t=>t.open&&t.inst===x.id).length]).filter(([,n])=>n);
   $('tickets').innerHTML=(op||'<p class="mut">No open alerts for this instrument.</p>')+(nr?`<details><summary>Resolved (${nr})</summary>${rs}</details>`:'')+
    (other.length?`<div class="others"><div class="mut">Open alerts on other instruments</div>${other.map(([x,n])=>`<button class="ghost" data-id="${x.id}">${x.name} · ${n}</button>`).join('')}</div>`:'');
 }
-function check(s){const i=s.d.length-1,k=st(s,last(s),i);if(k==='ok')s.armed=true;if(k==='alarm'&&s.armed!==false&&!tickets.some(t=>t.open&&t.inst===s.o.id&&t.sk===s.key))openTicket(s,last(s))}
+function check(s){const i=s.d.length-1,k=st(s,last(s),i);if(k==='ok')s.armed=true;if(k==='alarm'&&s.armed!==false&&s.o.armed!==false&&!tickets.some(t=>t.open&&t.inst===s.o.id&&(s.o.ref||t.sk===s.key)))openTicket(s,last(s))}
+function rearm(){inst.filter(o=>o.ref&&o.armed===false&&o.sensors.every(x=>cur(x)==='ok')).forEach(o=>o.armed=true)}
 function tickLyo(){
   if(pos>=M-1){if(++endWait<6)return;pos=0;endWait=0;FD.sensors.forEach(s=>s.d=[full[s.key][0]]);return}
   pos++;dev=CD.fault?Math.min(dev+3,60):dev*.5;
@@ -448,7 +486,8 @@ function tickAuto(){
   AC.sensors.forEach(check);
 }
 function tick(){
-  all.filter(s=>!s.o.cyc).forEach(s=>{const l=last(s);let v;
+  cyc++;rearm();inst.filter(o=>o.ref).forEach(stepRef);
+  all.filter(s=>!s.o.cyc&&!s.o.ref).forEach(s=>{const l=last(s);let v;
    if(s.fault)v=s.fdn?Math.max(l-span(s)*.12-Math.random()*s.nz*.6,s.lo-span(s)*.9):Math.min(l+span(s)*.12+Math.random()*s.nz*.6,s.hi+span(s)*.9);
    else v=l+(s.sp-l)*(s.o.id==='cold'?.05:.15)+rnd()*s.nz*1.4;
    s.d.push(v);s.d.shift();check(s)});
@@ -464,8 +503,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.id&&b.dataset.id!==sel){sel=b.dataset.id;buildDetail();render();if(innerWidth<820)$('detail').scrollIntoView({behavior:'smooth'})}
   if(b.dataset.fault){const s=inst.find(i=>i.id===sel).sensors.find(x=>x.key===b.dataset.fault);s.fault=true;render()}
   if(b.dataset.res){const t=tickets[+b.dataset.res];t.open=false;t.closed=clock(0);if(t.eng==='Not assigned')t.eng='lab staff';
-   const s=all.find(x=>x.o.id===t.inst&&x.key===t.sk);if(s){s.fault=false;s.armed=false}render()}});
-document.addEventListener('change',e=>{const s=e.target.closest('select[data-eng]');if(s){tickets[+s.dataset.eng].eng=s.value;tSig=JSON.stringify(tickets)}});
+   const s=all.find(x=>x.o.id===t.inst&&x.key===t.sk);if(s){s.fault=false;s.armed=false}
+   const o=inst.find(x=>x.id===t.inst);if(o.ref){const dg=diag(o);t.cause=dg[0]?dg[0].c:'';o.fm=null;o.armed=false;stepIO(o)}tSig='';render()}});
+document.addEventListener('change',e=>{const f=e.target.closest('select[data-sim]');if(f){const o=inst.find(i=>i.id===sel);o.fm=f.value||null;o.ft=0;o.armed=true;stepIO(o);render();return}
+  const s=e.target.closest('select[data-eng]');if(s){tickets[+s.dataset.eng].eng=s.value;tSig=JSON.stringify(tickets)}});
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const setThemeBtn=()=>{$('theme').textContent=isDark()?'☀ Light mode':'☾ Dark mode'};
 $('theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('ih-theme',t)}catch(e){}setThemeBtn();tSig='';render()});

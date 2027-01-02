@@ -3305,7 +3305,7 @@ window.__c360open=open;
    Kept in its own Firestore collection (muraliHome), never in the CRM lists that trial visitors see.
    This file is public on GitHub, so no personal data may be written here. */
 (function(){
-var S=window.__sync,base="[]",items=[],loaded=false,busy=false,dirty=false,err="",form=null,more={},chain=Promise.resolve();
+var S=window.__sync,base="[]",items=[],loaded=false,busy=false,dirty=false,err="",form=null,more={},q="",kind="",opened={},chain=Promise.resolve();
 var RULE='match /muraliHome/{doc} {\n  allow read, write: if request.auth != null\n    && request.auth.token.email == "'+window.__OWNER_EMAIL+'"\n    && request.auth.token.email_verified == true;\n}';
 window.__homeOk=function(){return(window.__gEmail||"").toLowerCase()===window.__OWNER_EMAIL&&!window.__demo&&!window.__trialCol};
 var KINDS=["Car","Bike","CCTV","Hearing aid","Computer / phone","Home appliance","Other"],ICON={Car:"🚗",Bike:"🛵",CCTV:"📹","Hearing aid":"👂","Computer / phone":"💻","Home appliance":"🏠",Other:"📦"};
@@ -3323,6 +3323,10 @@ var st=document.createElement("style");st.textContent=`
 #mh .fm{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:5;overflow:auto;padding:20px 12px}#mh .fm>form{background:#fff;max-width:520px;margin:0 auto;border-radius:14px;padding:18px}
 #mh label{display:block;font-size:12.5px;font-weight:700;color:#475569;margin:10px 0 0}#mh label input,#mh label select,#mh label textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid #CBD5E1;border-radius:9px;font-size:14px;background:#fff;color:#1E1B4B}
 #mh .ck{display:flex;gap:10px;align-items:flex-start;font-weight:500;padding:8px 0;border-top:1px solid #F1F5F9;margin:0}#mh .ck input{width:20px;height:20px;margin:0;flex:none}
+#mh .find{position:relative;margin-top:10px;max-width:1068px}#mh .find input{width:100%;box-sizing:border-box;min-height:42px;padding:9px 44px 9px 14px;border:0;border-radius:10px;font:500 16px 'Plus Jakarta Sans',system-ui,sans-serif;background:#fff;color:#1E1B4B}#mh .find input::-webkit-search-cancel-button{display:none}
+#mh .find button{position:absolute;right:4px;top:4px;padding:0 11px}#mh .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px}#mh .chips button{flex:none;border-radius:99px}#mh .chips .on{background:#4F46E5;color:#fff;border-color:#4F46E5}
+#mh .fm input,#mh .fm select,#mh .fm textarea{font-family:inherit}#mh .tools{margin:0 0 12px}#mh .tg{display:flex;width:100%;gap:10px 12px;align-items:center;flex-wrap:wrap;border:0;background:none;padding:0;text-align:left;font-weight:500}#mh .tg .t{flex:1 1 200px;min-width:0}#mh .tg b{font-size:16px;font-weight:800;overflow-wrap:anywhere}#mh .ref{color:#1E1B4B;font-weight:700}#mh .in{margin-top:10px}
+#mh :focus-visible{outline:3px solid #818CF8;outline-offset:2px}
 @media(max-width:700px){#mh .hd{padding:12px 14px}#mh h2{font-size:20px}}`;
 document.head.appendChild(st);
 var el=document.createElement("div");el.id="mh";el.setAttribute("role","dialog");el.setAttribute("aria-label","My Home");document.body.appendChild(el);
@@ -3349,6 +3353,15 @@ async function push(){busy=true;try{for(var k=0;k<12;k++){var sent=JSON.stringif
   catch(x){err=x.fatal?"denied":"net";draw();return false}finally{busy=false}}
 window.addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();e.returnValue=""}});
 
+/* ---------- search: ignores capitals, spaces and dashes, so "tn10 az" finds TN-10-AZ-1456 ---------- */
+function norm(s){return String(s==null?"":s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"")}
+function words(){return q.split(/\s+/).map(norm).filter(Boolean)}
+function has(list,w){var t=list.map(norm).join("|");return w.every(function(x){return t.indexOf(x)>=0})}
+function dueText(d){return[d.label,dt(d.date),d.company,d.phone,d.amount,d.note]}
+function logText(l){return[l.text,dt(l.date),l.km,l.place,l.amount]}
+function itemText(it){return[it.kind,it.name,it.ref,it.note]}
+function hit(it,w){var t=itemText(it);return has(t,w)||(it.dues||[]).some(function(d){return has(t.concat(dueText(d)),w)})||(it.log||[]).some(function(l){return has(t.concat(logText(l)),w)})}
+
 /* ---------- screen ---------- */
 function dueLine(it,d,full){var ph=String(d.phone||"").replace(/[^\d+]/g,"");
   return'<div class="line">'+pill(d.date)+'<div class="t"><b>'+(full?(ICON[it.kind]||"")+" "+esc(it.name)+" · ":"")+esc(d.label)+'</b><div class="mut">'+esc([dt(d.date),d.company,rs(d.amount)].filter(Boolean).join(" · "))+(d.note?"<br>"+esc(d.note):"")+'</div></div><div class="row" style="margin:0">'+
@@ -3356,29 +3369,44 @@ function dueLine(it,d,full){var ph=String(d.phone||"").replace(/[^\d+]/g,"");
   '<button class="sm" data-a="done" data-i="'+esc(it.id)+'" data-d="'+esc(d.id)+'">'+(left(d.date)===null?"Enter date":"Renewed / done")+'</button><button class="sm" data-a="due" data-i="'+esc(it.id)+'" data-d="'+esc(d.id)+'">Edit</button></div></div>'}
 function draw(){if(el.style.display!=="block")return;
   if(!window.__homeOk()){shut();return}
-  var all=[];items.forEach(function(it){(it.dues||[]).forEach(function(d){all.push([it,d])})});
+  /* the top bar is built once, so typing in the search box is never interrupted by a save or refresh */
+  if(!document.getElementById("mh-q"))el.innerHTML='<div class="hd"><button class="x" data-a="shut">✕ Close</button><h2>My Home</h2><div class="sub" id="mh-sub"></div><div class="find"><input id="mh-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search My Home" placeholder="Search serial no, name, type, company…"><button data-a="clear" id="mh-clr" aria-label="Clear search">✕</button></div></div><div class="bd" id="mh-bd"></div><div id="mh-fm"></div>';
+  document.getElementById("mh-sub").textContent="🔒 Private. Opens only for "+window.__OWNER_EMAIL+(dirty&&!err?" · Saving…":loaded&&!err?" · Saved":"");
+  document.getElementById("mh-clr").style.display=q?"":"none";
+  var cnt={};items.forEach(function(it){var k=it.kind||"Other";cnt[k]=(cnt[k]||0)+1});if(kind&&!cnt[kind])kind="";
+  var w=words(),on=w.length>0,list=items.filter(function(it){return(!kind||(it.kind||"Other")===kind)&&(!on||hit(it,w))});
+  var all=[];list.forEach(function(it){(it.dues||[]).forEach(function(d){if(!on||has(itemText(it),w)||has(itemText(it).concat(dueText(d)),w))all.push([it,d])})});
   all.sort(function(a,b){var x=left(a[1].date),y=left(b[1].date);return(x===null?1e9:x)-(y===null?1e9:y)});
-  var h='<div class="hd"><button class="x" data-a="shut">✕ Close</button><h2>My Home</h2><div class="sub">🔒 Private. Opens only for '+esc(window.__OWNER_EMAIL)+(dirty&&!err?" · Saving…":loaded&&!err?" · Saved":"")+'</div><div class="row"><button data-a="item">+ Add item</button><button data-a="bring">Bring from CRM</button><button data-a="file">Load file</button><button data-a="backup">Backup</button></div></div><div class="bd">';
+  var h='<div class="row tools"><button class="pri" data-a="item">+ Add item</button><button data-a="bring">Bring from CRM</button><button data-a="file">Load file</button><button data-a="backup">Backup</button></div>';
   if(err==="denied")h+='<div class="card warn"><h3>One Firestore rule is still needed</h3><div class="mut">Nothing is saved until this is added. Firebase → Firestore → Rules. Paste this next to your other "match" lines, press Publish, wait one minute, then press Try again.</div><pre>'+esc(RULE)+'</pre><button data-a="copy">Copy rule</button> <button class="pri" data-a="retry">Try again</button></div>';
   if(err==="net")h+='<div class="card warn"><h3>Not connected</h3><div class="mut">'+(dirty?"Your last change is NOT saved yet. Keep this page open.":"Please check the internet.")+'</div><div class="row"><button class="pri" data-a="retry">Try again</button></div></div>';
   if(!loaded&&!err)h+='<div class="card">Loading…</div>';
   if(loaded&&!items.length)h+='<div class="card"><h3>Nothing here yet</h3><div class="mut">Press “Load file” to add your starting list, or “+ Add item”.</div></div>';
-  if(all.length)h+='<div class="card"><h3>Due dates</h3>'+all.map(function(p){return dueLine(p[0],p[1],true)}).join("")+"</div>";
-  items.forEach(function(it){var lg=(it.log||[]).slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))}),n=more[it.id]?lg.length:4,i=' data-i="'+esc(it.id)+'"';
-    h+='<div class="card"><h3>'+(ICON[it.kind]||"📦")+" "+esc(it.name)+'</h3><div class="mut">'+esc([it.kind,it.ref].filter(Boolean).join(" · "))+(it.note?"<br>"+esc(it.note):"")+'</div><div class="row" style="margin-bottom:8px"><button class="sm" data-a="log"'+i+'>+ History</button><button class="sm" data-a="due"'+i+'>+ Due date</button><button class="sm" data-a="item"'+i+'>Edit</button>'+(it.src?'<button class="sm" data-a="back"'+i+'>Put back in CRM</button>':"")+'<button class="sm del" data-a="del"'+i+'>Delete</button></div>'+
-    (lg.length?lg.slice(0,n).map(function(l){return'<div class="line"><div class="t"><b>'+esc(l.text)+'</b><div class="mut">'+esc([dt(l.date),l.km?Number(l.km).toLocaleString("en-IN")+" km":"",l.place,rs(l.amount)].filter(Boolean).join(" · "))+'</div></div><button class="sm" data-a="log"'+i+' data-d="'+esc(l.id)+'">Edit</button></div>'}).join(""):'<div class="mut">No history yet.</div>')+
-    (lg.length>4?'<button class="sm" data-a="more"'+i+'>'+(more[it.id]?"Show less":"Show all "+lg.length)+"</button>":"")+"</div>"});
-  h+="</div>";var y=el.scrollTop;el.innerHTML=h+(form?form.html:"");el.scrollTop=y}
+  if(items.length)h+='<div class="chips" role="group" aria-label="Type">'+[""].concat(Object.keys(cnt).sort(function(a,b){return(KINDS.indexOf(a)+99)%99-(KINDS.indexOf(b)+99)%99})).map(function(k){return'<button data-a="kind" data-i="'+esc(k)+'" aria-pressed="'+(k===kind)+'"'+(k===kind?' class="on"':"")+">"+(k?(ICON[k]||"📦")+" "+esc(k)+" ("+cnt[k]+")":"All ("+items.length+")")+"</button>"}).join("")+"</div>";
+  if(items.length&&!list.length)h+='<div class="card"><h3>No match</h3><div class="mut">Nothing found for “'+esc(q)+'”'+(kind?" in "+esc(kind):"")+'.</div><div class="row"><button data-a="reset">Show everything</button></div></div>';
+  var items_h=list.map(function(it){var i=' data-i="'+esc(it.id)+'"',lg=(it.log||[]).slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))}),
+      open=it.id in opened?opened[it.id]:on&&list.length===1,found=on&&!has(itemText(it),w)?lg.filter(function(l){return has(itemText(it).concat(logText(l)),w)}):[],n=more[it.id]?lg.length:4,
+      nx=(it.dues||[]).filter(function(d){return left(d.date)!==null}).sort(function(a,b){return left(a.date)-left(b.date)})[0];
+    function line(l){return'<div class="line"><div class="t"><b>'+esc(l.text)+'</b><div class="mut">'+esc([dt(l.date),l.km?Number(l.km).toLocaleString("en-IN")+" km":"",l.place,rs(l.amount)].filter(Boolean).join(" · "))+'</div></div><button class="sm" data-a="log"'+i+' data-d="'+esc(l.id)+'">Edit</button></div>'}
+    return'<div class="card"><button class="tg" data-a="open"'+i+' aria-expanded="'+open+'"><span class="t"><b>'+(ICON[it.kind]||"📦")+" "+esc(it.name)+'</b><br><span class="mut">'+esc(it.kind||"Other")+(it.ref?' · <span class="ref">'+esc(it.ref)+"</span>":"")+(nx?" · "+esc(nx.label)+" "+esc(dt(nx.date)):"")+"</span></span>"+(nx?pill(nx.date):"")+'<span aria-hidden="true">'+(open?"▲":"▼")+"</span></button>"+
+    (open?'<div class="in">'+(it.note?'<div class="mut">'+esc(it.note)+"</div>":"")+'<div class="row" style="margin-bottom:8px"><button class="sm" data-a="log"'+i+'>+ History</button><button class="sm" data-a="due"'+i+'>+ Due date</button><button class="sm" data-a="item"'+i+'>Edit</button>'+(it.src?'<button class="sm" data-a="back"'+i+'>Put back in CRM</button>':"")+'<button class="sm del" data-a="del"'+i+'>Delete</button></div>'+
+      (found.length?found.map(line).join("")+(lg.length>found.length?'<div class="mut">Showing only the history that matches your search.</div>':""):(lg.length?lg.slice(0,n).map(line).join(""):'<div class="mut">No history yet.</div>')+
+      (lg.length>4?'<button class="sm" data-a="more"'+i+'>'+(more[it.id]?"Show less":"Show all "+lg.length)+"</button>":""))+"</div>":found.length?'<div class="in">'+found.slice(0,3).map(line).join("")+(found.length>3?'<div class="mut">'+(found.length-3)+" more. Tap the name to see them.</div>":"")+"</div>":"")+"</div>"}).join("");
+  var urgent=all.filter(function(p){var x=left(p[1].date);return x!==null&&x<=30}).length,m=more.__due?all.length:Math.max(3,urgent);
+  var dues_h=all.length?'<div class="card"><h3>Due dates</h3>'+all.slice(0,m).map(function(p){return dueLine(p[0],p[1],true)}).join("")+(all.length>Math.max(3,urgent)?'<button class="sm" data-a="more" data-i="__due">'+(more.__due?"Show less":"Show all "+all.length)+"</button>":"")+"</div>":"";
+  h+=on?items_h+dues_h:dues_h+items_h;
+  var y=el.scrollTop;document.getElementById("mh-bd").innerHTML=h;el.scrollTop=y;
+  var fm=document.getElementById("mh-fm"),fh=form?form.html:"";if(fm.__h!==fh){fm.__h=fh;fm.innerHTML=fh}}
 
 /* ---------- forms ---------- */
 function ask(title,fields,val,done,del){form={done:done,del:del,html:'<div class="fm"><form><h3>'+esc(title)+"</h3>"+fields.map(function(f){var v=val[f[0]]==null?"":val[f[0]];
   return f[2]==="select"?"<label>"+esc(f[1])+'<select name="'+f[0]+'">'+f[3].map(function(o){return"<option"+(o===v?" selected":"")+">"+esc(o)+"</option>"}).join("")+"</select></label>":
-  f[2]==="area"?"<label>"+esc(f[1])+'<textarea rows="3" name="'+f[0]+'">'+esc(v)+"</textarea></label>":
+  f[2]==="area"?"<label>"+esc(f[1])+'<textarea rows="3" name="'+f[0]+'"'+(f[4]?" required":"")+' placeholder="'+esc(f[3]||"")+'">'+esc(v)+"</textarea></label>":
   "<label>"+esc(f[1])+'<input name="'+f[0]+'" type="'+(f[2]||"text")+'"'+(f[2]==="number"?' min="0" step="any"':"")+(f[4]?" required":"")+' value="'+esc(v)+'" placeholder="'+esc(f[3]||"")+'"></label>'}).join("")+
   '<div class="row"><button class="pri" type="submit">Save</button><button type="button" data-a="cancel">Cancel</button>'+(del?'<button type="button" class="del" data-a="fdel">Delete</button>':"")+"</div></form></div>"};draw()}
 function editItem(i){var it=i&&find(i);ask(it?"Edit item":"Add item",[["kind","Type","select",KINDS],["name","Name","text","e.g. Baleno Alpha",1],["ref","Number (registration or serial)"],["note","Note","area"]],it||{kind:"Car"},function(v){change(function(a){var x=i&&a.find(function(q){return q.id===i});if(x)Object.assign(x,v);else a.push(Object.assign({id:id(),dues:[],log:[]},v))})})}
 function editDue(i,d){var o=d&&(find(i).dues||[]).find(function(q){return q.id===d});ask(o?"Edit due date":"Add due date",[["label","What is due","text","Insurance, PUC, Service, AMC…",1],["date","Due / end date","date"],["company","Company"],["phone","Phone","tel"],["amount","Last amount paid (₹)","number"],["link","Paper (Google Drive link)","url","https://…"],["note","Note","area"]],o||{},function(v){change(function(a){var x=a.find(function(q){return q.id===i});if(!x)return;x.dues=x.dues||[];var y=d&&x.dues.find(function(q){return q.id===d});if(y)Object.assign(y,v);else x.dues.push(Object.assign({id:id()},v))})},o&&function(){change(function(a){var x=a.find(function(q){return q.id===i});x.dues=x.dues.filter(function(q){return q.id!==d})})})}
-function editLog(i,d){var o=d&&(find(i).log||[]).find(function(q){return q.id===d});ask(o?"Edit history":"Add history",[["date","Date","date","",1],["text","What was done","text","Service, alert, repair…",1],["km","Odometer (km)","number"],["place","Where / who"],["amount","Amount (₹)","number"]],o||{date:today()},function(v){change(function(a){var x=a.find(function(q){return q.id===i});if(!x)return;x.log=x.log||[];var y=d&&x.log.find(function(q){return q.id===d});if(y)Object.assign(y,v);else x.log.push(Object.assign({id:id()},v))})},o&&function(){change(function(a){var x=a.find(function(q){return q.id===i});x.log=x.log.filter(function(q){return q.id!==d})})})}
+function editLog(i,d){var o=d&&(find(i).log||[]).find(function(q){return q.id===d});ask(o?"Edit history":"Add history",[["date","Date","date","",1],["text","What was done","area","Service, alert, repair…",1],["km","Odometer (km)","number"],["place","Where / who"],["amount","Amount (₹)","number"]],o||{date:today()},function(v){change(function(a){var x=a.find(function(q){return q.id===i});if(!x)return;x.log=x.log||[];var y=d&&x.log.find(function(q){return q.id===d});if(y)Object.assign(y,v);else x.log.push(Object.assign({id:id()},v))})},o&&function(){change(function(a){var x=a.find(function(q){return q.id===i});x.log=x.log.filter(function(q){return q.id!==d})})})}
 function done(i,d){var o=find(i).dues.find(function(q){return q.id===d}),fresh=left(o.date)===null;ask(o.label+(fresh?"":": renewed / done"),[["next",fresh?"Due / end date":"New due / end date","date","",1]].concat(fresh?[]:[["on","Done on","date","",1],["amount","Amount paid (₹)","number"],["km","Odometer (km), if a vehicle","number"],["company","Company"]]),{on:today(),company:o.company},function(v){change(function(a){var x=a.find(function(q){return q.id===i}),y=x&&x.dues.find(function(q){return q.id===d});if(!y)return;y.date=v.next;if(fresh)return;y.company=v.company;if(v.amount!=="")y.amount=v.amount;x.log=x.log||[];x.log.push({id:id(),date:v.on,text:y.label+" renewed / done, next "+dt(v.next),km:v.km,place:v.company,amount:v.amount})})})}
 
 /* ---------- bring personal entries out of the CRM lists ---------- */
@@ -3406,20 +3434,23 @@ function back(i){var it=find(i);if(!it||!it.src||!confirm("Put \""+it.name+"\" b
   (async function(){for(var n=0;n<40&&S.dirty().length;n++)await new Promise(function(q){setTimeout(q,500)});if(S.dirty().length){alert("The CRM has not saved yet, so the copy here was kept.");return}change(function(a){a.splice(a.findIndex(function(q){return q.id===i}),1)})})()}
 function file(){var f=document.createElement("input");f.type="file";f.accept=".json,application/json";f.onchange=async function(){try{var j=JSON.parse(await f.files[0].text());if(!j||!j.myHome||!Array.isArray(j.items)||!j.items.every(function(x){return x&&x.id&&x.name}))throw 0;
     var n=j.items.filter(function(x){return!find(x.id)});if(!n.length){alert("Everything in this file is already here.");return}change(function(a){n.forEach(function(x){if(!a.some(function(q){return q.id===x.id}))a.push(x)})})}catch(x){alert("This is not a My Home file.")}};f.click()}
-function shut(){form=null;el.style.display="none";el.innerHTML="";document.body.style.overflow=""}
+function shut(){form=null;q="";kind="";opened={};more={};el.style.display="none";el.innerHTML="";document.body.style.overflow=""}
 window.__homeOpen=function(){if(!window.__homeOk())return;el.style.display="block";document.body.style.overflow="hidden";draw();load()};
 el.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b)return;var a=b.dataset.a,i=b.dataset.i,d=b.dataset.d;
   if(a==="shut")shut();else if(a==="item")editItem(i);else if(a==="due")editDue(i,d);else if(a==="log")editLog(i,d);else if(a==="done")done(i,d);
   else if(a==="cancel"){form=null;draw()}else if(a==="fdel"){if(confirm("Delete this entry?")){var f=form.del;form=null;f()}}
   else if(a==="del"){var it=find(i);if(confirm("Delete \""+it.name+"\" with its dates and history? This cannot be undone."))change(function(l){l.splice(l.findIndex(function(q){return q.id===i}),1)})}
+  else if(a==="open"){opened[i]=b.getAttribute("aria-expanded")!=="true";draw()}else if(a==="kind"){kind=i;draw();el.scrollTop=0}
+  else if(a==="clear"||a==="reset"){q="";opened={};if(a==="reset")kind="";var s=document.getElementById("mh-q");s.value="";draw();if(a==="clear")s.focus()}
   else if(a==="more"){more[i]=!more[i];draw()}else if(a==="bring")bring();else if(a==="back")back(i);else if(a==="file")file();
   else if(a==="copy"){navigator.clipboard.writeText(RULE).then(function(){b.textContent="Copied"},function(){alert("Please select the rule and copy it.")})}
   else if(a==="retry"){err="";draw();if(dirty)chain=chain.then(push);else load()}
   else if(a==="backup"){var l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify({myHome:1,items:items},null,1)],{type:"application/json"}));l.download="My_Home_Backup_"+today()+".json";l.click()}});
+el.addEventListener("input",function(e){if(e.target.id==="mh-q"){q=e.target.value;opened={};draw();el.scrollTop=0}});
 el.addEventListener("change",function(e){if(e.target.dataset.c==="bring")bring(e.target.value)});
 el.addEventListener("submit",function(e){e.preventDefault();var fd=new FormData(e.target);if(form.bring){var ids=fd.getAll("ins");if(!ids.length){alert("Tick at least one item.");return}move(ids);return}
   var v={};fd.forEach(function(x,k){v[k]=String(x).trim()});var f=form.done;form=null;f(v)});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&el.style.display==="block"){if(form){form=null;draw()}else shut()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&el.style.display==="block"){if(form){form=null;draw()}else if(q){e.preventDefault();q="";opened={};document.getElementById("mh-q").value="";draw()}else shut()}});
 /* badge in the menu, and forget everything if another account signs in */
 var was=false,last=0;
 setInterval(function(){var ok=window.__homeOk()&&!!S.home;

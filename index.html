@@ -3305,7 +3305,7 @@ window.__c360open=open;
    Kept in its own Firestore collection (muraliHome), never in the CRM lists that trial visitors see.
    This file is public on GitHub, so no personal data may be written here. */
 (function(){
-var S=window.__sync,base="[]",items=[],loaded=false,busy=false,dirty=false,err="",form=null,more={},q="",kind="",opened={},chain=Promise.resolve();
+var S=window.__sync,base="[]",items=[],loaded=false,busy=false,dirty=false,err="",form=null,more={},q="",kind="",due="",opened={},chain=Promise.resolve();
 var RULE='match /muraliHome/{doc} {\n  allow read, write: if request.auth != null\n    && request.auth.token.email == "'+window.__OWNER_EMAIL+'"\n    && request.auth.token.email_verified == true;\n}';
 window.__homeOk=function(){return(window.__gEmail||"").toLowerCase()===window.__OWNER_EMAIL&&!window.__demo&&!window.__trialCol};
 var KINDS=["Car","Bike","CCTV","Hearing aid","Computer / phone","Home appliance","Other"],ICON={Car:"🚗",Bike:"🛵",CCTV:"📹","Hearing aid":"👂","Computer / phone":"💻","Home appliance":"🏠",Other:"📦"};
@@ -3326,7 +3326,9 @@ var st=document.createElement("style");st.textContent=`
 #mh .find{position:relative;margin-top:10px;max-width:1068px}#mh .find input{width:100%;box-sizing:border-box;min-height:42px;padding:9px 44px 9px 14px;border:0;border-radius:10px;font:500 16px 'Plus Jakarta Sans',system-ui,sans-serif;background:#fff;color:#1E1B4B}#mh .find input::-webkit-search-cancel-button{display:none}
 #mh .find button{position:absolute;right:4px;top:4px;padding:0 11px}#mh .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px}#mh .chips button{flex:none;border-radius:99px}#mh .chips .on{background:#4F46E5;color:#fff;border-color:#4F46E5}
 #mh .fm input,#mh .fm select,#mh .fm textarea{font-family:inherit}#mh .fm>form.gd{max-width:920px;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:22px}#mh .gd>h3,#mh .gd>.row,#mh .gd>.w{grid-column:1/-1}#mh .gd textarea{resize:vertical;line-height:1.45}#mh .gd .lk{overflow-wrap:anywhere;word-break:break-all}@media(max-width:700px){#mh .fm>form.gd{grid-template-columns:minmax(0,1fr);padding:18px}}
-#mh .hd{padding-left:max(16px,calc((100% - 1068px)/2));padding-right:max(16px,calc((100% - 1068px)/2))}#mh .last{font-size:13.5px;margin:8px 0}#mh .nt{font-size:14px;margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}#mh .tools{margin:0 0 12px}#mh .tg{display:flex;width:100%;gap:10px 12px;align-items:center;flex-wrap:wrap;border:0;background:none;padding:0;text-align:left;font-weight:500}#mh .tg .t{flex:1 1 200px;min-width:0}#mh .tg b{font-size:16px;font-weight:800;overflow-wrap:anywhere}#mh .ref{color:#1E1B4B;font-weight:700}#mh .in{margin-top:10px}
+#mh .hd{padding-left:max(16px,calc((100% - 1068px)/2));padding-right:max(16px,calc((100% - 1068px)/2))}#mh .last{font-size:13.5px;margin:8px 0}#mh .pies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-bottom:14px}#mh .pies .card{margin:0}#mh .pie{display:flex;gap:18px;align-items:center;flex-wrap:wrap}#mh .pie svg{width:150px;height:150px;flex:none}#mh .pie svg [data-a]{cursor:pointer}#mh .pie .dim{opacity:.3}
+#mh .lg{flex:1 1 190px;min-width:0}#mh .lg button{display:flex;width:100%;gap:9px;border:0;padding:0 8px;min-height:32px;font-weight:600;text-align:left}#mh .lg button:hover,#mh .lg .on{background:#EEF2FF}#mh .lg i{width:12px;height:12px;border-radius:3px;flex:none}#mh .lg span{flex:1}#mh .lg button b{font-weight:800}@media(max-width:700px){#mh .pie{gap:8px;flex-wrap:nowrap}#mh .pie svg{width:112px;height:112px}#mh .lg button{padding:0 4px;gap:7px}}
+#mh .nt{font-size:14px;margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}#mh .tools{margin:0 0 12px}#mh .tg{display:flex;width:100%;gap:10px 12px;align-items:center;flex-wrap:wrap;border:0;background:none;padding:0;text-align:left;font-weight:500}#mh .tg .t{flex:1 1 200px;min-width:0}#mh .tg b{font-size:16px;font-weight:800;overflow-wrap:anywhere}#mh .ref{color:#1E1B4B;font-weight:700}#mh .in{margin-top:10px}
 #mh :focus-visible{outline:3px solid #818CF8;outline-offset:2px}
 @media(max-width:700px){#mh .hd{padding:12px 14px}#mh h2{font-size:20px}}`;
 document.head.appendChild(st);
@@ -3373,6 +3375,20 @@ function join(i,d){var a=find(i),b=find(d);if(!a||!b||!confirm("Join \""+b.name+
     var s=[x.src,y.src].filter(Boolean);if(s.length){x.old=(x.old||[]).concat(s);delete x.src}if(y.old)x.old=(x.old||[]).concat(y.old);
     l.splice(l.indexOf(y),1)});opened[i]=true;draw()}
 
+/* ---------- pie charts ---------- */
+var DUE=[["over","Overdue","#DC3C3D"],["soon","Due in 30 days","#FBB315"],["later","Later","#0AAC23"],["none","Date not entered","#94A3B8"]],HUE=["#257DE0","#F47230","#00B894","#F2A600","#EE7FAC","#008A17","#6A4CE2"];
+function state(d){var n=left(d.date);return n===null?"none":n<0?"over":n<=30?"soon":"later"}
+/* the same bill can be in the history twice (typed here and moved from the CRM), so one date + amount counts once */
+function spent(it){var seen={},t=0;(it.log||[]).forEach(function(l){var n=Number(l.amount)||0,k=l.date+"|"+n;if(n<=0||l.date&&seen[k])return;seen[k]=1;t+=n});return t}
+function pie(title,mid,sub,act,sel,parts,fmt){var sum=parts.reduce(function(t,p){return t+p[3]},0),at=0,R=70,r=43;if(!sum)return"";
+  function xy(a,q){a=a*2*Math.PI-Math.PI/2;return(75+q*Math.cos(a)).toFixed(2)+" "+(75+q*Math.sin(a)).toFixed(2)}
+  parts=parts.filter(function(p){return p[3]>0});
+  var g=parts.map(function(p){var a=at,b=at+=p[3]/sum,big=b-a>.5?1:0,m=(a+b)/2,
+      d=parts.length===1?"M75 5A70 70 0 1 1 74.99 5ZM75 32A43 43 0 1 0 75.01 32Z":"M"+xy(a,R)+"A"+R+" "+R+" 0 "+big+" 1 "+xy(b,R)+"L"+xy(b,r)+"A"+r+" "+r+" 0 "+big+" 0 "+xy(a,r)+"Z";
+    return'<path d="'+d+'" fill="'+p[2]+'" stroke="#fff" stroke-width="2" data-a="'+act+'" data-i="'+esc(p[0])+'"'+(sel&&sel!==p[0]?' class="dim"':"")+"><title>"+esc(p[1]+": "+fmt(p[3]))+"</title></path>"}).join("");
+  return'<div class="card"><h3>'+title+'</h3><div class="pie"><svg viewBox="0 0 150 150" role="img" aria-label="'+esc(title+": "+parts.map(function(p){return p[1]+" "+fmt(p[3])}).join(", "))+'">'+g+'<text x="75" y="'+(sub?74:80)+'" text-anchor="middle" font-size="'+(String(mid).length>7?14:String(mid).length>4?17:26)+'" font-weight="800" fill="#1E1B4B">'+esc(mid)+'</text>'+(sub?'<text x="75" y="91" text-anchor="middle" font-size="11" font-weight="600" fill="#64748B">'+esc(sub)+"</text>":"")+'</svg><div class="lg">'+
+    parts.map(function(p){return'<button data-a="'+act+'" data-i="'+esc(p[0])+'" aria-pressed="'+(sel===p[0])+'"'+(sel===p[0]?' class="on"':"")+'><i style="background:'+p[2]+'"></i><span>'+esc(p[1])+"</span><b>"+esc(fmt(p[3]))+"</b></button>"}).join("")+"</div></div></div>"}
+
 /* ---------- screen ---------- */
 function dueLine(it,d,full){var ph=String(d.phone||"").replace(/[^\d+]/g,"");
   return'<div class="line">'+pill(d.date)+'<div class="t"><b>'+esc(d.label)+'</b><div class="mut">'+(full?'<span class="ref">'+(ICON[it.kind]||"📦")+" "+esc(it.name)+"</span>"+(d.date||d.company||d.amount?" · ":""):"")+esc([dt(d.date),d.company,rs(d.amount)].filter(Boolean).join(" · "))+(d.note?"<br>"+esc(d.note):"")+'</div></div><div class="row" style="margin:0">'+
@@ -3388,6 +3404,8 @@ function draw(){if(el.style.display!=="block")return;
   var w=words(),on=w.length>0,list=items.filter(function(it){return(!kind||(it.kind||"Other")===kind)&&(!on||hit(it,w))});
   var all=[];list.forEach(function(it){(it.dues||[]).forEach(function(d){if(!on||has(itemText(it),w)||has(itemText(it).concat(dueText(d)),w))all.push([it,d])})});
   all.sort(function(a,b){var x=left(a[1].date),y=left(b[1].date);return(x===null?1e9:x)-(y===null?1e9:y)});
+  var dc={};all.forEach(function(p){var k=state(p[1]);dc[k]=(dc[k]||0)+1});if(due&&(on||!dc[due]))due="";
+  var total=all.length;if(due){all=all.filter(function(p){return state(p[1])===due});list=list.filter(function(it){return all.some(function(p){return p[0]===it})})}
   var h='<div class="row tools"><button class="pri" data-a="item">+ Add item</button><button data-a="backup">Backup</button><button data-a="more" data-i="__tools" aria-expanded="'+!!more.__tools+'">More '+(more.__tools?"▲":"▼")+"</button>"+(more.__tools?'<button data-a="bring">Bring from CRM</button><button data-a="file">Load file</button>':"")+'</div>';
   if(err==="denied")h+='<div class="card warn"><h3>One Firestore rule is still needed</h3><div class="mut">Nothing is saved until this is added. Firebase → Firestore → Rules. Paste this next to your other "match" lines, press Publish, wait one minute, then press Try again.</div><pre>'+esc(RULE)+'</pre><button data-a="copy">Copy rule</button> <button class="pri" data-a="retry">Try again</button></div>';
   if(err==="net")h+='<div class="card warn"><h3>Not connected</h3><div class="mut">'+(dirty?"Your last change is NOT saved yet. Keep this page open.":"Please check the internet.")+'</div><div class="row"><button class="pri" data-a="retry">Try again</button></div></div>';
@@ -3395,6 +3413,10 @@ function draw(){if(el.style.display!=="block")return;
   if(loaded&&!items.length)h+='<div class="card"><h3>Nothing here yet</h3><div class="mut">Press “Load file” to add your starting list, or “+ Add item”.</div></div>';
   if(items.length)h+='<div class="chips" role="group" aria-label="Type">'+[""].concat(Object.keys(cnt).sort(function(a,b){return(KINDS.indexOf(a)+99)%99-(KINDS.indexOf(b)+99)%99})).map(function(k){return'<button data-a="kind" data-i="'+esc(k)+'" aria-pressed="'+(k===kind)+'"'+(k===kind?' class="on"':"")+">"+(k?(ICON[k]||"📦")+" "+esc(k)+" ("+cnt[k]+")":"All ("+items.length+")")+"</button>"}).join("")+"</div>";
   if(items.length&&!list.length)h+='<div class="card"><h3>No match</h3><div class="mut">Nothing found for “'+esc(q)+'”'+(kind?" in "+esc(kind):"")+'.</div><div class="row"><button data-a="reset">Show everything</button></div></div>';
+  if(!on){var sp={},ts=0;items.forEach(function(it){var k=it.kind||"Other",n=spent(it);sp[k]=(sp[k]||0)+n;ts+=n});
+    var p1=pie("Due dates at a glance",total,total===1?"date":"dates","pdue",due,DUE.map(function(d){return[d[0],d[1],d[2],dc[d[0]]||0]}),String),
+      p2=pie("Money spent",rs(Math.round(ts)),"all history","pkind",kind,KINDS.map(function(k,n){return[k,ICON[k]+" "+k,HUE[n],sp[k]||0]}),function(n){return rs(Math.round(n))});
+    if(p1||p2)h+='<div class="pies">'+p1+p2+"</div>"}
   twins().forEach(function(p){if(list.indexOf(p[0])<0&&list.indexOf(p[1])<0)return;h+='<div class="card warn"><h3>Same number entered twice: '+esc(p[0].ref)+'</h3><div class="mut">“'+esc(p[0].name)+'” and “'+esc(p[1].name)+'” look like one item. Joining keeps every date and history line from both.</div><div class="row"><button class="pri" data-a="join" data-i="'+esc(p[0].id)+'" data-d="'+esc(p[1].id)+'">Join into one</button></div></div>'});
   var items_h=list.map(function(it){var i=' data-i="'+esc(it.id)+'"',lg=(it.log||[]).slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))}),
       open=it.id in opened?opened[it.id]:on&&list.length===1,found=on&&!has(itemText(it),w)?lg.filter(function(l){return has(itemText(it).concat(logText(l)),w)}):[],n=more[it.id]?lg.length:4,
@@ -3405,8 +3427,8 @@ function draw(){if(el.style.display!=="block")return;
     (open?'<div class="in">'+(lg[0]?'<div class="last"><b>Last entry:</b> '+esc(dt(lg[0].date))+(km?" · <b>Last km:</b> "+km.toLocaleString("en-IN"):"")+"</div>":"")+(it.note?'<div class="mut">'+esc(it.note)+"</div>":"")+'<div class="row" style="margin-bottom:8px"><button class="sm" data-a="log"'+i+'>+ History</button><button class="sm" data-a="due"'+i+'>+ Due date</button><button class="sm" data-a="item"'+i+'>Edit</button>'+(it.src?'<button class="sm" data-a="back"'+i+'>Put back in CRM</button>':"")+'<button class="sm del" data-a="del"'+i+'>Delete</button></div>'+
       (found.length?found.map(line).join("")+(lg.length>found.length?'<div class="mut">Showing only the history that matches your search.</div>':""):(lg.length?lg.slice(0,n).map(line).join(""):'<div class="mut">No history yet.</div>')+
       (lg.length>4?'<button class="sm" data-a="more"'+i+'>'+(more[it.id]?"Show less":"Show all "+lg.length)+"</button>":""))+"</div>":found.length?'<div class="in">'+found.slice(0,3).map(line).join("")+(found.length>3?'<div class="mut">'+(found.length-3)+" more. Tap the name to see them.</div>":"")+"</div>":"")+"</div>"}).join("");
-  var urgent=all.filter(function(p){var x=left(p[1].date);return x!==null&&x<=30}).length,few=kind||on||all.length<=5?all.length:Math.max(3,urgent),m=more.__due?all.length:few;
-  var dues_h=all.length?'<div class="card"><h3>Due dates</h3>'+all.slice(0,m).map(function(p){return dueLine(p[0],p[1],true)}).join("")+(all.length>few?'<button class="sm" data-a="more" data-i="__due">'+(more.__due?"Show less":"Show "+(all.length-few)+" more")+"</button>":"")+"</div>":"";
+  var urgent=all.filter(function(p){var x=left(p[1].date);return x!==null&&x<=30}).length,few=kind||on||due||all.length<=5?all.length:Math.max(3,urgent),m=more.__due?all.length:few;
+  var dues_h=all.length?'<div class="card"><h3>Due dates'+(due?": "+esc(DUE.find(function(d){return d[0]===due})[1]):"")+'</h3>'+all.slice(0,m).map(function(p){return dueLine(p[0],p[1],true)}).join("")+(all.length>few?'<button class="sm" data-a="more" data-i="__due">'+(more.__due?"Show less":"Show "+(all.length-few)+" more")+"</button>":"")+"</div>":"";
   h+=on?items_h+dues_h:dues_h+items_h;
   var y=el.scrollTop;document.getElementById("mh-bd").innerHTML=h;el.scrollTop=y;
   var fm=document.getElementById("mh-fm"),fh=form?form.html:"";if(fm.__h!==fh){fm.__h=fh;fm.innerHTML=fh}}
@@ -3447,14 +3469,14 @@ function back(i){var it=find(i);if(!it||!it.src||!confirm("Put \""+it.name+"\" b
   (async function(){for(var n=0;n<40&&S.dirty().length;n++)await new Promise(function(q){setTimeout(q,500)});if(S.dirty().length){alert("The CRM has not saved yet, so the copy here was kept.");return}change(function(a){a.splice(a.findIndex(function(q){return q.id===i}),1)})})()}
 function file(){var f=document.createElement("input");f.type="file";f.accept=".json,application/json";f.onchange=async function(){try{var j=JSON.parse(await f.files[0].text());if(!j||!j.myHome||!Array.isArray(j.items)||!j.items.every(function(x){return x&&x.id&&x.name}))throw 0;
     var n=j.items.filter(function(x){return!find(x.id)});if(!n.length){alert("Everything in this file is already here.");return}change(function(a){n.forEach(function(x){if(!a.some(function(q){return q.id===x.id}))a.push(x)})})}catch(x){alert("This is not a My Home file.")}};f.click()}
-function shut(){form=null;q="";kind="";opened={};more={};el.style.display="none";el.innerHTML="";document.body.style.overflow=""}
+function shut(){form=null;q="";kind="";due="";opened={};more={};el.style.display="none";el.innerHTML="";document.body.style.overflow=""}
 window.__homeOpen=function(){if(!window.__homeOk())return;el.style.display="block";document.body.style.overflow="hidden";draw();load()};
 el.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b)return;var a=b.dataset.a,i=b.dataset.i,d=b.dataset.d;
   if(a==="shut")shut();else if(a==="item")editItem(i);else if(a==="due")editDue(i,d);else if(a==="log")editLog(i,d);else if(a==="done")done(i,d);
   else if(a==="cancel"){form=null;draw()}else if(a==="fdel"){if(confirm("Delete this entry?")){var f=form.del;form=null;f()}}
   else if(a==="del"){var it=find(i);if(confirm("Delete \""+it.name+"\" with its dates and history? This cannot be undone."))change(function(l){l.splice(l.findIndex(function(q){return q.id===i}),1)})}
-  else if(a==="join")join(i,d);else if(a==="open"){opened[i]=b.getAttribute("aria-expanded")!=="true";draw()}else if(a==="kind"){kind=i;draw();el.scrollTop=0}
-  else if(a==="clear"||a==="reset"){q="";opened={};if(a==="reset")kind="";var s=document.getElementById("mh-q");s.value="";draw();if(a==="clear")s.focus()}
+  else if(a==="join")join(i,d);else if(a==="open"){opened[i]=b.getAttribute("aria-expanded")!=="true";draw()}else if(a==="kind"){kind=i;due="";draw();el.scrollTop=0}else if(a==="pdue"){due=due===i?"":i;draw()}else if(a==="pkind"){kind=kind===i?"":i;due="";draw()}
+  else if(a==="clear"||a==="reset"){q="";due="";opened={};if(a==="reset")kind="";var s=document.getElementById("mh-q");s.value="";draw();if(a==="clear")s.focus()}
   else if(a==="more"){more[i]=!more[i];draw()}else if(a==="bring")bring();else if(a==="back")back(i);else if(a==="file")file();
   else if(a==="copy"){navigator.clipboard.writeText(RULE).then(function(){b.textContent="Copied"},function(){alert("Please select the rule and copy it.")})}
   else if(a==="retry"){err="";draw();if(dirty)chain=chain.then(push);else load()}
